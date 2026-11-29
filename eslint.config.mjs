@@ -6,11 +6,13 @@ const kidsFiles = [
   "e2e/public/kids-design-system.spec.ts",
   "e2e/public/kids-preview.spec.ts",
   "e2e/public/kids-landing.spec.ts",
+  "e2e/public/kids-family-preview.spec.ts",
   "e2e/public/smoke.spec.ts",
   "src/features/kids/**/*.{ts,tsx}",
   "src/components/PublicShell.tsx",
   "src/app/(public)/page.tsx",
   "src/app/(kids-demo)/kids/demo/**/*.tsx",
+  "src/app/(kids-demo)/kids/familia-preview/**/*.tsx",
   "src/app/(desarrollo)/desarrollo/kids-preview/**/*.tsx",
 ];
 
