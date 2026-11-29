@@ -1,4 +1,5 @@
 import { Alert } from "@/design-system/components";
+import KidsBrand from "@/features/kids/KidsBrand";
 import FamilyPortal from "@/features/kids/family/FamilyPortal";
 import { getKidsSupabaseConfig } from "@/features/kids/family/config";
 import styles from "@/features/kids/family/family.module.css";
@@ -13,9 +14,9 @@ export default function ProfessionalKidsPage() {
     process.env.NEXT_PUBLIC_SUPABASE_URL,
   );
 
-  return <main id="contenido" className={styles.page}>
+  return <main id="contenido" className={`${styles.page} ${styles.professionalPage}`}>
     <header>
-      <p className={styles.brand}>DentaIA Kids</p>
+      <KidsBrand />
       <h1>Espacio odontológico</h1>
     </header>
     {configuration

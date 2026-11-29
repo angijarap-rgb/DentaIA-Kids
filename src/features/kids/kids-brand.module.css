@@ -1,0 +1,30 @@
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: .48rem;
+  font: 800 1.35rem/1 var(--kids-font-ui);
+  color: inherit;
+  text-decoration: none;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: white;
+  background: #087481;
+  border-radius: .63rem .63rem .63rem .22rem;
+}
+
+.kids {
+  padding: .26rem .48rem;
+  border-radius: 999px;
+  background: #f4bb53;
+  color: #102a43;
+  font-size: .7rem;
+  letter-spacing: normal;
+}

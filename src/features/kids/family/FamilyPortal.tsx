@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icono } from "@/components/Identidad";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Button, Card, Input } from "@/design-system/components";
@@ -12,13 +13,15 @@ import styles from "./family.module.css";
 
 let browserClient: SupabaseClient<Database> | undefined;
 
-export default function FamilyPortal({ url, publishableKey, professional = false }: { url: string; publishableKey: string; professional?: boolean }) {
+export default function FamilyPortal({ url, publishableKey, professional = false, registerInitially = false }: {
+  url: string; publishableKey: string; professional?: boolean; registerInitially?: boolean;
+}) {
   const [client, setClient] = useState<SupabaseClient<Database>>();
   const [user, setUser] = useState<User | null>();
   const [authError, setAuthError] = useState("");
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [registering, setRegistering] = useState(false);
+  const [registering, setRegistering] = useState(registerInitially);
   const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
   const submitting = useRef(false);
@@ -139,24 +142,31 @@ export default function FamilyPortal({ url, publishableKey, professional = false
     )}
   </>;
 
-  return <Card className={`${styles.stack} ${styles.narrow}`}>
-    <h2>{registering ? "Crea tu cuenta familiar" : "Inicia sesión"}</h2>
-    <p>{professional ? "Ingresa con la cuenta profesional habilitada por el equipo." : "Este espacio está dirigido a la persona adulta responsable de los perfiles."}</p>
-    {notice && <Alert title="Confirma tu correo">{notice}</Alert>}
-    {formError && <Alert tone="error" title="Acceso">{formError}</Alert>}
-    <form className={styles.stack} onSubmit={submit}>
-      <Input label="Correo electrónico" name="email" type="email" autoComplete="email" required />
-      <Input label="Contraseña" name="password" type="password" required
-        minLength={registering ? 8 : undefined} autoComplete={registering ? "new-password" : "current-password"} />
-      <div className={styles.actions}>
-        <Button type="submit" loading={busy}>{registering ? "Crear cuenta" : "Ingresar"}</Button>
-        {!professional && <Button type="button" variant="ghost" disabled={busy} onClick={() => {
-          setRegistering(value => !value);
-          setNotice("");
-          setFormError("");
-        }}>{registering ? "Volver a iniciar sesión" : "Registrarme"}</Button>}
-      </div>
-    </form>
-    <Link href={professional ? "/familia" : "/profesional/kids"}>{professional ? "Acceso familiar" : "Acceso profesional Kids"}</Link>
-  </Card>;
+  return <div className={styles.authLayout}>
+    <Card className={styles.stack}>
+      <h2>{registering ? "Crea tu cuenta familiar" : "Inicia sesión"}</h2>
+      <p>{professional ? "Ingresa con la cuenta profesional habilitada por el equipo." : "Este espacio está dirigido a la persona adulta responsable de los perfiles."}</p>
+      {notice && <Alert title="Confirma tu correo">{notice}</Alert>}
+      {formError && <Alert tone="error" title="Acceso">{formError}</Alert>}
+      <form className={styles.stack} onSubmit={submit}>
+        <Input label="Correo electrónico" name="email" type="email" autoComplete="email" required />
+        <Input label="Contraseña" name="password" type="password" required
+          minLength={registering ? 8 : undefined} autoComplete={registering ? "new-password" : "current-password"} />
+        <div className={styles.actions}>
+          <Button type="submit" loading={busy}>{registering ? "Crear cuenta" : "Ingresar"}</Button>
+          {!professional && <Button type="button" variant="ghost" disabled={busy} onClick={() => {
+            setRegistering(value => !value);
+            setNotice("");
+            setFormError("");
+          }}>{registering ? "Volver a iniciar sesión" : "Registrarme"}</Button>}
+        </div>
+      </form>
+      <Link href={professional ? "/familia" : "/profesional/kids"}>{professional ? "Acceso familiar" : "Acceso profesional Kids"}</Link>
+    </Card>
+    <aside className={styles.authContext}>
+      <Icono nombre={professional ? "clinica" : "diente"} size={39} />
+      <h2>{professional ? "Tu consulta, con la información ordenada" : "Una cuenta para toda la familia"}</h2>
+      <p>{professional ? "Consulta los perfiles que te compartan y revisa sus evaluaciones desde un mismo lugar." : "Administra los perfiles de tus hijos y elige con qué profesionales compartir sus evaluaciones."}</p>
+    </aside>
+  </div>;
 }

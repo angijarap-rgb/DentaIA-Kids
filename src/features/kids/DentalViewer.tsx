@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -9,7 +10,7 @@ import "./dental-viewer.css";
 const options: Dentition[] = ["Temporal", "Mixta", "Permanente"];
 
 function canRenderWebGL() {
-  try { const canvas = document.createElement("canvas"); return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl")); }
+  try { const canvas = document.createElement("canvas"); return Boolean(canvas.getContext("webgl2")); }
   catch { return false; }
 }
 
@@ -40,6 +41,7 @@ function buildTooth(fdi: string, upper: boolean) {
 export default function DentalViewer() {
   const stage = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const highlightRef = useRef<(fdi: string | null) => void>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const [dentition, setDentition] = useState<Dentition>("Temporal");
   const [selected, setSelected] = useState<string | null>("54");
@@ -52,15 +54,20 @@ export default function DentalViewer() {
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     camera.position.set(0, 0.25, 12.5);
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    } catch {
+      setAvailable(false);
+      return;
+    }
     cameraRef.current = camera;
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
     renderer.domElement.setAttribute("aria-label", "Modelo dental tridimensional ilustrativo. Arrastra para rotar y usa la rueda o los botones para acercar.");
     renderer.domElement.setAttribute("role", "img");
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
     controls.minDistance = 6;
     controls.maxDistance = 20;
     controls.enablePan = false;
@@ -85,11 +92,6 @@ export default function DentalViewer() {
         const tooth = buildTooth(fdi, upper);
         tooth.position.set(x, upper ? y - 0.12 : y + 0.12, z + 0.08);
         tooth.rotation.y = -Math.cos(angle) * 0.36;
-        if (fdi === selected) {
-          (tooth.material as THREE.MeshPhysicalMaterial).color.set("#b3e6e2");
-          (tooth.material as THREE.MeshPhysicalMaterial).emissive.set("#176d77");
-          (tooth.material as THREE.MeshPhysicalMaterial).emissiveIntensity = 0.22;
-        }
         model.add(tooth);
         pickable.push(tooth);
       });
@@ -110,28 +112,43 @@ export default function DentalViewer() {
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
+    const render = () => renderer.render(scene, camera);
+    highlightRef.current = fdi => {
+      for (const tooth of pickable) {
+        const active = tooth.userData.fdi === fdi;
+        const material = tooth.material as THREE.MeshPhysicalMaterial;
+        material.color.set(active ? "#b3e6e2" : "#fffaf0");
+        material.emissive.set(active ? "#176d77" : "#000000");
+        material.emissiveIntensity = active ? 0.22 : 0;
+      }
+      render();
+    };
+    controls.addEventListener("change", render);
     const resize = () => {
       const width = host.clientWidth; const height = host.clientHeight;
       if (!width || !height) return;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      render();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     resize();
-    let frame = 0;
-    const animate = () => { controls.update(); renderer.render(scene, camera); frame = requestAnimationFrame(animate); };
-    animate();
     return () => {
-      cancelAnimationFrame(frame); observer.disconnect(); controls.dispose();
+      observer.disconnect();
+      controls.removeEventListener("change", render);
+      controls.dispose();
+      highlightRef.current = null;
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       model.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); if (object.material !== pink) (object.material as THREE.Material).dispose(); } });
       pink.dispose(); renderer.dispose(); renderer.domElement.remove();
       controlsRef.current = null; cameraRef.current = null;
     };
-  }, [available, dentition, selected]);
+  }, [available, dentition]);
+
+  useEffect(() => highlightRef.current?.(selected), [available, dentition, selected]);
 
   const changeDentition = (value: Dentition) => {
     setDentition(value);
@@ -145,7 +162,7 @@ export default function DentalViewer() {
   const reset = () => { cameraRef.current?.position.set(0, 0.25, 12.5); controlsRef.current?.reset(); };
   return <section className="kids-dental" aria-label="Visor dental 3D ilustrativo">
     <div className="kids-dental-top"><span className="kids-dental-notice">Modelo ilustrativo · simulación educativa</span><div className="kids-dental-options" role="group" aria-label="Dentición">{options.map(value => <button key={value} type="button" aria-pressed={dentition === value} onClick={() => changeDentition(value)}>{value}</button>)}</div></div>
-    {available === false ? <div className="kids-dental-fallback" role="status"><strong>Vista 3D no disponible en este dispositivo</strong><p>Explora las piezas por numeración FDI con los botones de abajo.</p></div> : <div className="kids-dental-canvas" ref={stage} />}
+    {available === false ? <div className="kids-dental-fallback" role="status"><Image src="/kids/modelo-dental.webp" width={800} height={324} alt="Ilustración frontal de una dentición infantil" sizes="(max-width: 720px) 90vw, 500px" /><strong>Vista 3D no disponible en este dispositivo</strong><p>Explora las piezas por numeración FDI con los botones de abajo.</p></div> : <div className="kids-dental-canvas" ref={stage} />}
     <div className="kids-dental-bottom"><div className="kids-dental-controls"><button type="button" onClick={() => { if (cameraRef.current) { cameraRef.current.position.set(0, 7.5, 8); controlsRef.current?.update(); } }}>Rotar</button><button type="button" onClick={() => zoom(0.8)}>Acercar</button><button type="button" onClick={() => zoom(1.25)}>Alejar</button><button type="button" onClick={reset}>Restablecer</button></div><span>{DENTITIONS[dentition].description}</span></div>
     <div className="kids-dental-detail"><label htmlFor="kids-tooth-select">Pieza FDI</label><select id="kids-tooth-select" value={selected ?? ""} onChange={event => setSelected(event.target.value)}>{[...DENTITIONS[dentition].upper, ...DENTITIONS[dentition].lower].map(fdi => <option key={fdi} value={fdi}>{fdi}</option>)}</select><span aria-live="polite">{selected ? `Pieza ${selected}: ${toothName(selected)}` : "Selecciona una pieza"}</span></div>
   </section>;

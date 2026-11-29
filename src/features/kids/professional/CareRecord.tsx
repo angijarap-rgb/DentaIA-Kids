@@ -120,7 +120,7 @@ export default function CareRecord({ client, profileId, professional = false, re
   return <>
     {error && <Alert tone="error" title="Expediente Kids">{error}</Alert>}
     {notice && <p role="status">{notice}</p>}
-    <Card className={styles.stack}>
+    <Card id="historial" className={styles.stack}>
       <div className={styles.actions}>
         <h2>Historial de evaluaciones</h2>
         <Button variant="secondary" type="button" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Actualizar historial</Button>
@@ -145,7 +145,7 @@ export default function CareRecord({ client, profileId, professional = false, re
         </form>}
       </section>}
     </Card>
-    {data && <Card className={styles.stack}>
+    {data && <Card id="odontograma" className={styles.stack}>
       <h2>Odontograma 2D</h2>
       <Select label="Dentición" value={dentition} disabled={busy} onChange={event => {
         setDentition(event.target.value);

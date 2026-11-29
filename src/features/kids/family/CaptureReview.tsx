@@ -113,6 +113,14 @@ export default function CaptureReview({ client, profileId, onSaved }: {
 
   return <div className={styles.stack}>
     <p>Usa tres imágenes sintéticas. Puedes revisarlas localmente o guardarlas como una evaluación de prueba en el historial privado.</p>
+    <details className={styles.captureGuide}>
+      <summary>Ver ejemplo de encuadre frontal</summary>
+      <figure>
+        <Image src="/kids/modelo-dental.webp" width={800} height={324}
+          alt="Ilustración frontal con los dientes centrados entre las encías" sizes="(max-width: 740px) 90vw, 460px" />
+        <figcaption>Referencia ilustrativa para encuadrar la vista frontal.</figcaption>
+      </figure>
+    </details>
     <Checkbox label="Confirmo que usaré solo imágenes de prueba que no muestran pacientes." checked={confirmed} disabled={busy} onChange={event => {
       setConfirmed(event.target.checked);
       setComplete(false);

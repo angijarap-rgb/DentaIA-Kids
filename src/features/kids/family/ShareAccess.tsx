@@ -61,7 +61,7 @@ export default function ShareAccess({ client, profileId }: { client: SupabaseCli
     void change(String(new FormData(form).get("code") || "").trim(), true, form);
   }
 
-  return <Card className={styles.stack}>
+  return <Card id="permisos" className={styles.stack}>
     <h2>Acceso del odontólogo</h2>
     <p>El permiso se aplica solo a este perfil. Le permite abrir su historial, ver sus fotos de prueba y registrar una revisión. Puedes revocarlo aquí.</p>
     <form className={styles.stack} onSubmit={submit}>

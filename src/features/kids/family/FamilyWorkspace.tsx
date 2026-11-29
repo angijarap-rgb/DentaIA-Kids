@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Button, Card, Input, Select } from "@/design-system/components";
 import type { Database } from "@/lib/supabase/database.types";
 import CareRecord from "../professional/CareRecord";
+import WorkspaceNav from "./WorkspaceNav";
 import ShareAccess from "./ShareAccess";
 import CaptureReview from "./CaptureReview";
 import { ageGroups, type FamilyProfile } from "./model";
@@ -84,32 +85,36 @@ export default function FamilyWorkspace({ client }: { client: SupabaseClient<Dat
 
   const profile = profiles.find(item => item.id === (selected || profiles[0]?.id));
 
-  return <>
-    <Card className={styles.stack}>
-      <h2>Perfiles infantiles</h2>
-      {profiles.length
-        ? <ul className={styles.profiles}>{profiles.map(item => <li key={item.id}>{item.alias} · {item.age_group}</li>)}</ul>
-        : <p>Crea un perfil para comenzar la prueba de captura.</p>}
-      <form className={styles.stack} onSubmit={createProfile}>
-        <Input label="Alias del perfil" name="alias" hint="Para las pruebas, usa un alias ficticio." required minLength={2} maxLength={40} />
-        <Select label="Rango de edad" name="ageGroup" required defaultValue="">
-          <option value="" disabled>Selecciona un rango</option>
-          {ageGroups.map(group => <option key={group}>{group}</option>)}
-        </Select>
-        <div className={styles.actions}><Button loading={busy} type="submit">Agregar perfil</Button></div>
-      </form>
-      {saved && <p role="status">Perfil guardado.</p>}
-      {saveError && <Alert tone="error" title="Perfil infantil">{saveError}</Alert>}
-    </Card>
-    {profile && <><Card className={styles.stack}>
-      <h2>Captura de prueba</h2>
-      <Select label="Perfil para la captura" value={profile.id} onChange={event => setSelected(event.target.value)}>
-        {profiles.map(item => <option key={item.id} value={item.id}>{item.alias} · {item.age_group}</option>)}
-      </Select>
-      <CaptureReview key={profile.id} client={client} profileId={profile.id} onSaved={() => setRecordRevision(value => value + 1)} />
-    </Card>
-      <ShareAccess key={`share-${profile.id}`} client={client} profileId={profile.id} />
-      <CareRecord key={`record-${profile.id}`} client={client} profileId={profile.id} revision={recordRevision} />
-    </>}
-  </>;
+  return <div className={styles.workspace}>
+    <WorkspaceNav hasProfile={Boolean(profile)} />
+    <div className={styles.stack}>
+      <Card id="perfiles" className={styles.stack}>
+        <h2>Perfiles infantiles</h2>
+        {profiles.length
+          ? <ul className={styles.profiles}>{profiles.map(item => <li key={item.id}>{item.alias} · {item.age_group}</li>)}</ul>
+          : <p>Crea un perfil para comenzar la prueba de captura.</p>}
+        <form className={styles.stack} onSubmit={createProfile}>
+          <Input label="Alias del perfil" name="alias" hint="Para las pruebas, usa un alias ficticio." required minLength={2} maxLength={40} />
+          <Select label="Rango de edad" name="ageGroup" required defaultValue="">
+            <option value="" disabled>Selecciona un rango</option>
+            {ageGroups.map(group => <option key={group}>{group}</option>)}
+          </Select>
+          <div className={styles.actions}><Button loading={busy} type="submit">Agregar perfil</Button></div>
+        </form>
+        {saved && <p role="status">Perfil guardado.</p>}
+        {saveError && <Alert tone="error" title="Perfil infantil">{saveError}</Alert>}
+      </Card>
+      {profile && <>
+        <Card id="captura" className={styles.stack}>
+          <h2>Captura de prueba</h2>
+          <Select label="Perfil para la captura" value={profile.id} onChange={event => setSelected(event.target.value)}>
+            {profiles.map(item => <option key={item.id} value={item.id}>{item.alias} · {item.age_group}</option>)}
+          </Select>
+          <CaptureReview key={profile.id} client={client} profileId={profile.id} onSaved={() => setRecordRevision(value => value + 1)} />
+        </Card>
+        <ShareAccess key={`share-${profile.id}`} client={client} profileId={profile.id} />
+        <CareRecord key={`record-${profile.id}`} client={client} profileId={profile.id} revision={recordRevision} />
+      </>}
+    </div>
+  </div>;
 }

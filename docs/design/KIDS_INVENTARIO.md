@@ -21,7 +21,7 @@ El ZIP «DentaIA Kids - UXUI Master Design(1)» y el directorio [figma-reference
 
 Se revisaron las referencias de [registro](figma-reference/figma-scripts/11-auth.js), [portal familiar y captura](figma-reference/figma-scripts/12-family.js), [revisión de fotos](figma-reference/figma-scripts/13-scan-results.js), [odontograma](figma-reference/figma-scripts/14-odontogram.js) y [revisión odontológica](figma-reference/figma-scripts/16-dentist.js). La web implementa el recorrido funcional con el sistema de diseño Kids. El ZIP contiene scripts de generación y prototipo. Queda pendiente cotejar detalles visuales con el lienzo vivo.
 
-Teleconsultas, agenda, Learn, organización, suscripciones, vista 3D e inferencia real están fuera del alcance full-stack acordado para esta entrega. Las vistas Figma correspondientes siguen como referencia.
+Teleconsultas, agenda, Learn, organización, suscripciones con cobro e inferencia real están fuera del alcance full-stack acordado para esta entrega. Las vistas Figma correspondientes siguen como referencia.
 
 ## Activar el entorno QA independiente
 
@@ -45,3 +45,9 @@ La captura con cámara sigue el selector nativo de cada dispositivo. La prueba d
 - El [pipeline](../../.github/workflows/devsecops.yml) ejecuta las [pruebas RLS de perfiles](../../supabase/tests/kids_family_profiles_rls.sql) y de [revisión, Storage y revocación](../../supabase/tests/kids_professional_care_rls.sql) en PostgreSQL temporal. La prueba local usa PGlite con el mismo SQL y una fixture de roles y catálogos de Auth/Storage. La prueba no sustituye un recorrido con servicios Supabase reales.
 - La rama de entrega `feat/kids-fullstack` reúne los módulos full-stack en un solo PR sobre `main`. El siguiente PR es la integración ML, después de acordar con la responsable el esquema, los errores, la autenticación y la versión del contrato. El mock interno sigue funcionando sin esa integración.
 - Habilita en `main` los checks del pipeline antes de integrar. Los checks de GitHub Actions se ejecutarán sobre el PR una vez que la rama se suba. El entorno Vercel queda pendiente de configuración y de validación con el proyecto Kids.
+
+## Actualización visual con las exportaciones
+
+Se revisaron las diez mesas de trabajo de `img para denta kids.zip`. Las referencias de portada, autenticación, familia y odontología se aplicaron a los recorridos funcionales. Se conservó la portada con visor 3D del PR #2 y se conectaron sus botones a las rutas reales. El recorte de la ilustración dental de la mesa 04 se [exportó en WebP](../../public/kids/modelo-dental.webp) y se muestra en la guía de captura y como alternativa si el dispositivo no tiene WebGL. Los formularios toman el diseño en dos columnas y los paneles incorporan navegación a sus secciones operativas, con una versión adaptable para pantallas pequeñas. El visor redibuja cuando cambia el modelo, la vista o el tamaño. Seleccionar una pieza actualiza su material sin reconstruir el lienzo.
+
+Las mesas completas se usan como referencia de diseño. Las pantallas de DentaIA Learn, teleconsulta, organización y planes Kids corresponden a otros alcances. La actualización visual conserva el esquema y las variables de Supabase del flujo QA.

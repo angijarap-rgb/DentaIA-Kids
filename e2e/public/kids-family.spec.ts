@@ -11,6 +11,13 @@ const user = {
   user_metadata: {},
 };
 
+test("el acceso desde portada abre el formulario de registro familiar", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Comenzar gratis" }).first().click();
+  await expect(page).toHaveURL(/\/familia\?modo=registro$/);
+  await expect(page.getByRole("heading", { name: "Crea tu cuenta familiar" })).toBeVisible();
+});
+
 test("una familia inicia sesión, guarda un perfil y revisa tres imágenes locales", async ({ page }) => {
   const profiles: { id: string; alias: string; age_group: string }[] = [];
   const requests: string[] = [];

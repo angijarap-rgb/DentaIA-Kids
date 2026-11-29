@@ -17,3 +17,4 @@
 .kids-dental-detail span { font-weight: 500; }
 @media (max-width: 700px) { .kids-dental-top { align-items: flex-start; flex-direction: column; } .kids-dental-bottom { flex-direction: column; align-items: flex-start; bottom: 68px; } .kids-dental-canvas, .kids-dental-fallback { height: 420px; min-height: 420px; } .kids-dental-detail { flex-wrap: wrap; } }
 @media (max-width: 380px) { .kids-dental { font-size: 11px; } .kids-dental-top, .kids-dental-bottom { left: 10px; right: 10px; } .kids-dental button { font-size: 10px; padding-inline: 7px; } }
+.kids-dental-fallback img { display: block; width: min(100%, 400px); height: auto; border-radius: 12px; }
