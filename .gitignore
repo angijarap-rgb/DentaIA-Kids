@@ -17,3 +17,4 @@ supabase/.temp/
 /test-results/
 /debug.log
 /public/mediapipe/1.2.3/runtime/
+.vercel
