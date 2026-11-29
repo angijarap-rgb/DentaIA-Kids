@@ -86,11 +86,11 @@ test("menú móvil deja accesibles privacidad, historial y acceso", async ({ pag
   await expect(page.getByRole("heading", { name: "Crea tu cuenta de tutor" })).toBeVisible();
 });
 
-test("Aprender lleva a una ruta existente mientras Learn espera integración", async ({ page }) => {
+test("Aprender abre Learn tras integrar PR #4", async ({ page }) => {
   await page.goto(route);
   await page.getByRole("navigation", { name: "Familia" }).getByRole("link", { name: /Aprender/ }).click();
-  await expect(page).toHaveURL(/\/kids\/demo\?destino=espacio-infantil/);
-  await expect(page.getByRole("heading", { name: "Espacio infantil" })).toBeVisible();
+  await expect(page).toHaveURL(/\/kids\/learn$/);
+  await expect(page.getByRole("heading", { name: "¡Hola! Soy Denti." })).toBeVisible();
 });
 
 for (const width of [1440, 768, 390, 320]) {

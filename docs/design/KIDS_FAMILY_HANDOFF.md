@@ -18,7 +18,7 @@ Estado: vista de presentación implementada en `feat/kids-family-frontend`, basa
 | A11–A13 · odontograma / `/familia` / `CareRecord` | piezas FDI e historial → pieza seleccionada | alternar temporal/permanente, abrir historial | carga, sin registros, error | `kids_tooth_history`; 2D por arcadas | Mejorar dibujo 2D y detalle sin cambiar escritura profesional; registrar autor/fecha cuando contrato lo entregue. |
 | A12 · 3D ilustrativo / ruta familiar por definir / visor existente | dentición representativa → pieza resaltada | rotar, acercar, seleccionar | WebGL no disponible, carga | `DentalViewer` existe en PR #3; no unido a `CareRecord` | Conectar selección de pieza al visor solo tras integrar PR #3; marcar vista ilustrativa. |
 | Compartir/revocar / `/familia` / `ShareAccess` | perfil y profesional → permiso actualizado | confirmar consentimiento, validar UUID, revocar | vacío, carga, error, confirmado | `kids_professional_access`, RPC `kids_set_professional_access` | Mejorar identificación visual sin alterar autorización; revocación efectiva depende del servicio Kids. |
-| Navegación / `/familia`, `/kids/learn` / `WorkspaceNav` | sección activa → destino | panel, evaluaciones, odontograma, permisos, Learn | activo, móvil | `WorkspaceNav`; Learn en Draft PR #4 | Enlazar Learn cuando se integre; navegación móvil accesible. |
+| Navegación / `/familia`, `/kids/learn` / `WorkspaceNav` | sección activa → destino | panel, evaluaciones, odontograma, permisos, Learn | activo, móvil | `WorkspaceNav`; Learn integrado en `main` por PR #4 | La ruta provisional ya redirige a Learn; navegación móvil accesible. |
 
 ## Contratos que se conservan
 
@@ -30,7 +30,7 @@ Estado: vista de presentación implementada en `feat/kids-family-frontend`, basa
 
 ## Dependencias y límites
 
-PR #3 aún no está integrado en `main`; integrar en `/familia` requiere conservar sus servicios y autorización. PR #4 Learn está publicado, pendiente de integración; la navegación provisional usa `/kids/demo?destino=espacio-infantil` para evitar un enlace roto y deberá apuntar a `/kids/learn` al incorporarlo a `main`. Las exportaciones locales y scripts `11-auth`, `12-family`, `13-scan-results`, `14-odontogram`, `18-mobile`, `19-states`, `22-portals-plans-denti` y `30-prototype` son la referencia visual; el cotejo con el lienzo vivo de Figma no está verificado.
+PR #3 aún no está integrado en `main`; integrar en `/familia` requiere conservar sus servicios y autorización. PR #4 Learn ya está integrado: la navegación provisional usa `/kids/demo?destino=espacio-infantil`, que ahora redirige a `/kids/learn`. Las exportaciones locales y scripts `11-auth`, `12-family`, `13-scan-results`, `14-odontogram`, `18-mobile`, `19-states`, `22-portals-plans-denti` y `30-prototype` son la referencia visual; el cotejo con el lienzo vivo de Figma no está verificado.
 
 ## Componentes de presentación y conexión para Angie
 
