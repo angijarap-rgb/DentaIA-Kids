@@ -11,6 +11,8 @@ const kidsFiles = [
   "src/components/PublicShell.tsx",
   "src/app/(public)/page.tsx",
   "src/app/(kids-demo)/kids/demo/**/*.tsx",
+  "src/app/(kids-demo)/kids/learn/**/*.tsx",
+  "e2e/public/kids-learn.spec.ts",
   "src/app/(desarrollo)/desarrollo/kids-preview/**/*.tsx",
 ];
 
