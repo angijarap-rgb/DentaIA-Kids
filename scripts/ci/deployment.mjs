@@ -1,6 +1,12 @@
 // Only inspect GitHub provider statuses and public HTTPS Preview. No provider token or publication.
 import {appendFileSync} from 'node:fs';
-const {GITHUB_REPOSITORY:repo,TARGET_SHA:sha,GH_TOKEN:token}=process.env;
+const {GITHUB_REPOSITORY:repo,TARGET_SHA:sha,GH_TOKEN:token,TARGET_EVENT:event}=process.env;
+if(repo==='angijarap-rgb/DentaIA-Kids' && event==='pull_request'){
+ const note=`## Publicación observada\nCommit: \`${sha}\`\n\nDentaIA Kids PR: no hay proveedor de despliegue configurado para esta fase Frontend First. No se consultan ni se acreditan Vercel, Railway o Preview. La publicación requiere una integración propia posterior.\n`;
+ appendFileSync(process.env.GITHUB_STEP_SUMMARY,note);
+ console.log(note);
+ process.exit(0);
+}
 const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json'};
 async function get(path){
  const r=await fetch(`https://api.github.com/repos/${repo}/${path}`,{headers,signal:AbortSignal.timeout(30000)});
