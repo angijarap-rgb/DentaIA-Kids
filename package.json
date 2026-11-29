@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src/design-system src/features/kids \"src/app/(desarrollo)/desarrollo/design-system\" \"src/app/(desarrollo)/desarrollo/kids-preview\" e2e/public/kids-design-system.spec.ts e2e/public/kids-preview.spec.ts src/app/familia src/app/profesional/kids e2e/public/kids-family.spec.ts",
+    "lint": "eslint src/design-system src/features/kids src/components/PublicShell.tsx \"src/app/(public)/page.tsx\" \"src/app/(kids-demo)/kids/demo\" \"src/app/(desarrollo)/desarrollo/design-system\" \"src/app/(desarrollo)/desarrollo/kids-preview\" e2e/public/kids-design-system.spec.ts e2e/public/kids-preview.spec.ts e2e/public/kids-landing.spec.ts e2e/public/smoke.spec.ts src/app/familia src/app/profesional/kids e2e/public/kids-family.spec.ts",
     "test": "vitest run",
     "pretest:e2e": "node scripts/preparar-mediapipe.mjs",
     "test:e2e": "playwright test",
@@ -26,12 +26,14 @@
     "react": "19.1.8",
     "react-dom": "19.1.8",
     "server-only": "0.0.1",
-    "stripe": "23.1.0"
+    "stripe": "23.1.0",
+    "three": "0.181.2"
   },
   "devDependencies": {
     "@types/node": "22.18.11",
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
+    "@types/three": "0.181.0",
     "eslint": "10.16.0",
     "playwright": "^1.65.1",
     "supabase": "3.2.0",

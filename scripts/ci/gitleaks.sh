@@ -8,5 +8,5 @@ tar -xzf "$tmp/tool.tar.gz" -C "$tmp" gitleaks
 mkdir "$tmp/source"
 # Full tracked snapshot, including examples/tests. No ignored local .env files, no baseline exclusions.
 git archive HEAD | tar -x -C "$tmp/source"
-"$tmp/gitleaks" dir "$tmp/source" --config .github/security/gitleaks.toml --redact=100 --no-banner
+"$tmp/gitleaks" --config .github/security/gitleaks.toml --redact=100 --no-banner dir "$tmp/source"
 printf '## Secretos\nGitleaks 8.30.1: snapshot Git completo sin hallazgos. Historial previo no analizado.\n' >> "$GITHUB_STEP_SUMMARY"
