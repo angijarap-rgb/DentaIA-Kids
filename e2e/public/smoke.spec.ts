@@ -80,7 +80,7 @@ async function visit(page: Page, path: string) {
 test("portada: contenido y navegación de teclado", async ({ page }) => {
   await visit(page, "/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Explorar el directorio/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Soy odontólogo/i }).first()).toBeVisible();
   await page.keyboard.press("Tab");
   const skipLink = page.getByRole("link", { name: "Ir al contenido" });
   await expect(skipLink).toBeFocused();
@@ -163,7 +163,7 @@ test("navegación móvil: menú público accesible", async ({ page }) => {
   const menu = page.getByRole("button", { name: "Abrir menú" });
   await expect(menu).toBeVisible();
   await menu.click();
-  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Privacidad" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Aprender" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Abrir menú" })).toBeFocused();
 });
