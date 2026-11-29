@@ -16,6 +16,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      kids_professional_access: {
+        Row: { profile_id: string; professional_id: string; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      kids_captures: {
+        Row: { id: string; profile_id: string; created_at: string; submitted_at: string | null; reviewed_at: string | null; reviewed_by: string | null; review_note: string | null }
+        Insert: { id: string; profile_id: string }
+        Update: never
+        Relationships: []
+      }
+      kids_tooth_history: {
+        Row: { id: number; profile_id: string; professional_id: string | null; tooth: number; status: "observation" | "reviewed" | "clear"; note: string; created_at: string }
+        Insert: { profile_id: string; tooth: number; status: "observation" | "reviewed" | "clear"; note: string }
+        Update: never
+        Relationships: []
+      }
+      kids_family_profiles: {
+        Row: { id: string; owner_id: string; alias: string; age_group: "0–5 años" | "6–8 años" | "9–12 años" | "13–17 años"; created_at: string }
+        Insert: { alias: string; age_group: "0–5 años" | "6–8 años" | "9–12 años" | "13–17 años" }
+        Update: never
+        Relationships: []
+      }
       oral_care_routine_plans: {
         Row: { created_at: string; description: string; id: string; plan_key: string; published: boolean; title: string; valid_from: string; valid_until: string | null; version: number }
         Insert: { created_at?: string; description: string; id?: string; plan_key: string; published?: boolean; title: string; valid_from: string; valid_until?: string | null; version: number }
@@ -572,6 +596,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      kids_set_professional_access: { Args: { profile: string; professional: string; enabled: boolean }; Returns: undefined }
+      kids_submit_capture: { Args: { capture: string }; Returns: undefined }
+      kids_review_capture: { Args: { capture: string; note: string }; Returns: undefined }
+
       access_premium_history: {
         Args: {
           p_action: string;

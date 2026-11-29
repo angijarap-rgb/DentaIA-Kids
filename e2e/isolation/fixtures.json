@@ -1,4 +1,6 @@
 {
   "supabaseUrl": "http://127.0.0.1:1",
-  "supabasePublishableKey": "e2e-public-placeholder"
+  "supabasePublishableKey": "e2e-public-placeholder",
+  "kidsSupabaseUrl": "http://127.0.0.1:43118",
+  "kidsSupabasePublishableKey": "sb_publishable_synthetic_fixture"
 }

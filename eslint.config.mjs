@@ -5,6 +5,9 @@ const kidsFiles = [
   "src/app/(desarrollo)/desarrollo/design-system/**/*.tsx",
   "e2e/public/kids-design-system.spec.ts",
   "e2e/public/kids-preview.spec.ts",
+  "src/app/familia/**/*.tsx",
+  "src/app/profesional/kids/**/*.tsx",
+  "e2e/public/kids-family.spec.ts",
   "src/features/kids/**/*.{ts,tsx}",
   "src/app/(desarrollo)/desarrollo/kids-preview/**/*.tsx",
 ];
