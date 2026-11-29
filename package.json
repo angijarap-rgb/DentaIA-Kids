@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint src/design-system src/features/kids \"src/app/(desarrollo)/desarrollo/design-system\" \"src/app/(desarrollo)/desarrollo/kids-preview\" e2e/public/kids-design-system.spec.ts e2e/public/kids-preview.spec.ts",
     "test": "vitest run",
     "pretest:e2e": "node scripts/preparar-mediapipe.mjs",
     "test:e2e": "playwright test",
@@ -31,9 +32,11 @@
     "@types/node": "22.18.11",
     "@types/react": "19.1.13",
     "@types/react-dom": "19.1.9",
+    "eslint": "10.16.0",
     "playwright": "^1.65.1",
     "supabase": "3.2.0",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
     "vitest": "5.1.0"
   },
   "engines": {

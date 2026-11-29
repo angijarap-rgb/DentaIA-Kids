@@ -1,0 +1,42 @@
+@font-face { font-family: "Figtree"; src: url("/fonts/figtree/figtree-latin-wght-normal.woff2") format("woff2"); font-style: normal; font-weight: 300 900; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("/fonts/figtree/figtree-latin-wght-italic.woff2") format("woff2"); font-style: italic; font-weight: 300 900; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("/fonts/fraunces/fraunces-latin-wght-normal.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("/fonts/fraunces/fraunces-latin-wght-italic.woff2") format("woff2"); font-style: italic; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("/fonts/nunito/nunito-latin-wght-normal.woff2") format("woff2"); font-style: normal; font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("/fonts/nunito/nunito-latin-wght-italic.woff2") format("woff2"); font-style: italic; font-weight: 200 900; font-display: swap; }
+
+:root {
+  /* Valores explícitos en el handoff local de Figma. */
+  --kids-bg-canvas: #f4f8fc;
+  --kids-bg-surface: #ffffff;
+  --kids-text-primary: #102a43;
+  --kids-action-primary: #087f8c;
+  --kids-action-hover: #06636e;
+  --kids-border-default: #dce6ec;
+  --kids-bg-brand-soft: #dff4f3;
+  --kids-learn-coral: #a8432a;
+  --kids-focus: #275fa4;
+  --kids-status-danger: #a52e37;
+  --kids-status-success: #247a59;
+  --kids-text-secondary: #526577;
+  --kids-font-ui: "Figtree", "Segoe UI", sans-serif;
+  --kids-font-editorial: "Fraunces", Georgia, serif;
+  --kids-font-child: "Nunito", "Segoe UI", sans-serif;
+  --kids-space-1: 4px;
+  --kids-space-2: 8px;
+  --kids-space-3: 12px;
+  --kids-space-4: 16px;
+  --kids-space-6: 24px;
+  --kids-space-8: 32px;
+  --kids-space-12: 48px;
+  --kids-radius-sm: 8px;
+  --kids-radius-md: 12px;
+  --kids-radius-lg: 20px;
+  --kids-radius-pill: 999px;
+  --kids-shadow-card: 0 6px 18px #16364a0a;
+  --kids-shadow-overlay: 0 12px 32px #16364a0b;
+  --kids-transition: 160ms ease;
+  --kids-breakpoint-mobile: 640px;
+  --kids-breakpoint-tablet: 900px;
+  --kids-breakpoint-desktop: 1200px;
+}
