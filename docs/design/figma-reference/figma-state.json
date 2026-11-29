@@ -1,0 +1,25 @@
+{
+  "fileKey": "EPdo9IhnuBZQ1dcdO5nF93",
+  "note": "Ledger of Figma node IDs for DentaIA Kids. Starter plan: max 3 pages.",
+  "pages": { "brief": "0:1", "designSystem": "5:3", "product": "5:4" },
+  "boards": { "foundations": "6:2", "brandIcons": "7:2", "coreComponents": "8:2" },
+  "icons": {"arrow-right":"7:8","arrow-left":"7:13","chevron-right":"7:18","chevron-down":"7:23","check":"7:28","x":"7:33","plus":"7:38","search":"7:44","calendar":"7:50","clock":"7:56","camera":"7:62","video":"7:68","user":"7:74","shield":"7:80","home":"7:85","tooth":"7:90","book":"7:95","bell":"7:100","info":"7:106","alert":"7:112","image":"7:119","eye":"7:125","layers":"7:130","sliders":"7:137","file":"7:142","log-out":"7:147","map-pin":"7:153","filter":"7:158","menu":"7:163","lock":"7:169","award":"7:175","rotate":"7:180","zoom-in":"7:186","message":"7:191","mic":"7:197","phone-off":"7:202","sun":"7:208","refresh":"7:213","play":"7:218","grid":"7:226","clipboard":"7:232","users":"7:238","building":"7:243"},
+  "brand": { "logoDefault": "7:247", "logoInverse": "7:257", "mark": "7:271", "dentiSet": "7:298" },
+  "components": { "button": "8:138", "input": "8:175", "statusBadge": "8:224", "alert": "8:254", "tab": "8:266", "checkbox": "8:285",
+    "tooth": "9:91", "sidebarItem": "9:111", "childChip": "9:126", "stepper": "9:143", "photoSlot": "9:174", "search": "9:178", "toast": "9:183" },
+  "domainBoard": "9:58",
+  "openIssues": [
+    "Sidebar Item (9:111): variants bound to bg/brand-soft, action/clinical, bg/clinical-nav render black; the set background bound to bg/canvas also rendered black before it was switched to bg/subtle. The same tokens render fine on Child Chip. Debug variable resolution before continuing.",
+    "Figma MCP Starter-plan tool-call limit reached on 2026-11-28 during this debug."
+  ],
+  "lessons": [
+    "createAutoLayout() frames default to a white fill: set fills=[] on inner containers.",
+    "resize() resets sizing modes to FIXED: call resize first, then set AUTO/HUG.",
+    "Editing visibility on one variant bound to a BOOLEAN prop changed the default for all variants: unbind first."
+  ],
+  "scripts": "figma-scripts/ (run 00-lib.js + one script per use_figma call, order in figma-scripts/README.md)",
+  "plugin": "figma-plugin/ (local development plugin built by figma-scripts/build-plugin.mjs; runs all steps inside the user's Figma app without MCP quota)",
+  "release2": "2026-11-29: added 00b-dental.js (FDI anatomy, anatomicArch, frontal3D, clinicalChart, dentiFab), 03 (3D viewer/Denti/plans components), landing v2 (v1 archived), 21 (plans P01–P06), 22 (portals F01–F06, B07–B12, Denti overlays, M06–M07). Old odontogram() now renders the anatomical arch. Not yet run in real Figma.",
+  "mcpQuota": "View seat = 20 MCP calls per month (all plans). Exhausted 2026-11-28; user is applying for the Figma Education plan.",
+  "next": ["Fix sidebar fills", "Card components (evaluation, appointment, professional, activity, empty state, modal)", "Brief page: cover, audit, sitemap", "Product page: landing, auth, family dashboard, dentist dashboard, scan flow, results, odontogram, directory, teleconsult, clinical review, Learn, mobile", "Prototype reactions"]
+}

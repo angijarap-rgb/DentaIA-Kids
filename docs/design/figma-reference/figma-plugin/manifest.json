@@ -1,0 +1,92 @@
+{
+  "name": "DentaIA Kids · Constructor",
+  "id": "dentaia-kids-constructor-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  },
+  "menu": [
+    {
+      "name": "Construir todo",
+      "command": "all"
+    },
+    {
+      "separator": true
+    },
+    {
+      "name": "01 · Design System: componentes compuestos",
+      "command": "s01"
+    },
+    {
+      "name": "01b · Design System: visor 3D, Denti y planes",
+      "command": "s03"
+    },
+    {
+      "name": "02 · Brief, auditoría, sitemap y flujos",
+      "command": "s02"
+    },
+    {
+      "name": "03 · Landing",
+      "command": "s10"
+    },
+    {
+      "name": "04 · Registro y acceso",
+      "command": "s11"
+    },
+    {
+      "name": "05 · Portal familiar y captura",
+      "command": "s12"
+    },
+    {
+      "name": "06 · Revisión de fotos y resultado",
+      "command": "s13"
+    },
+    {
+      "name": "07 · Odontograma y 3D",
+      "command": "s14"
+    },
+    {
+      "name": "08 · Directorio y teleconsulta",
+      "command": "s15"
+    },
+    {
+      "name": "09 · Portal odontológico y revisión clínica",
+      "command": "s16"
+    },
+    {
+      "name": "10 · DentaIA Learn y organización",
+      "command": "s17"
+    },
+    {
+      "name": "11 · Mobile y tablet",
+      "command": "s18"
+    },
+    {
+      "name": "12 · Estados alternativos",
+      "command": "s19"
+    },
+    {
+      "name": "12b · Planes y suscripción",
+      "command": "s21"
+    },
+    {
+      "name": "12c · Portales Free/Premium y Denti",
+      "command": "s22"
+    },
+    {
+      "name": "13 · Conectar prototipo",
+      "command": "s30"
+    },
+    {
+      "name": "14 · Handoff",
+      "command": "s40"
+    }
+  ]
+}
