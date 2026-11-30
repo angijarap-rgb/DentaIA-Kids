@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import "@/design-system/tokens.css";
 
 const destinations: Record<string, string> = {
@@ -9,6 +10,7 @@ const destinations: Record<string, string> = {
 
 export default async function KidsDemo({ searchParams }: { searchParams: Promise<{ destino?: string }> }) {
   const { destino } = await searchParams;
+  if (destino === "espacio-infantil" || destino === "denti-educativo") redirect("/kids/learn");
   const title = destinations[destino ?? ""] ?? "Experiencia Kids";
   return <main id="contenido" style={{ minHeight: "100dvh", display: "grid", placeContent: "center", padding: 24, background: "var(--kids-bg-canvas)", color: "var(--kids-text-primary)", fontFamily: "var(--kids-font-ui)" }}>
     <div style={{ maxWidth: 560, padding: 36, borderRadius: 20, background: "#fff", border: "1px solid var(--kids-border-default)" }}>
