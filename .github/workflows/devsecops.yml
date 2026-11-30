@@ -840,27 +840,29 @@ jobs:
       run: |
         set -euo pipefail
         SUMMARY="$GITHUB_STEP_SUMMARY"
-        printf '## Postdespliegue Backend ML\n' >> "$SUMMARY"
+        {
+        printf '## Postdespliegue Backend ML\n'
         if [ -z "${ML_API_URL:-}" ]; then
-          printf '| Estado | Detalle |\n| --- | --- |\n' >> "$SUMMARY"
-          printf '| **Railway ML** | Pendiente de configuracion -- ML_API_URL no configurado |\n' >> "$SUMMARY"
-          printf 'Quality Gate: **pendiente** -- no se simulo exito; Railway ML no desplegado.\n' >> "$SUMMARY"
+          printf '| Estado | Detalle |\n| --- | --- |\n'
+          printf '| **Railway ML** | Pendiente de configuracion -- ML_API_URL no configurado |\n'
+          printf 'Quality Gate: **pendiente** -- no se simulo exito; Railway ML no desplegado.\n'
           exit 0
         fi
         BASE="${ML_API_URL%/}"
         LIVE=$(curl -sf --max-time 15 "$BASE/health/live" -o /dev/null -w "%{http_code}" || echo "000")
         READY=$(curl -sf --max-time 15 "$BASE/health/ready" -o /dev/null -w "%{http_code}" || echo "000")
-        printf '| Endpoint | HTTP |\n| --- | --- |\n' >> "$SUMMARY"
-        printf '| /health/live | %s |\n' "$LIVE" >> "$SUMMARY"
-        printf '| /health/ready | %s |\n' "$READY" >> "$SUMMARY"
-        if [ "$LIVE" != "200" ]; then printf 'Quality Gate: **fallido** -- liveness respondio %s.\n' "$LIVE" >> "$SUMMARY"; exit 1; fi
-        if [ "$READY" != "200" ]; then printf 'Quality Gate: **fallido** -- readiness respondio %s (modelo no listo).\n' "$READY" >> "$SUMMARY"; exit 1; fi
+        printf '| Endpoint | HTTP |\n| --- | --- |\n'
+        printf '| /health/live | %s |\n' "$LIVE"
+        printf '| /health/ready | %s |\n' "$READY"
+        if [ "$LIVE" != "200" ]; then printf 'Quality Gate: **fallido** -- liveness respondio %s.\n' "$LIVE"; exit 1; fi
+        if [ "$READY" != "200" ]; then printf 'Quality Gate: **fallido** -- readiness respondio %s (modelo no listo).\n' "$READY"; exit 1; fi
         TMPJPG=$(python3 -c "import tempfile; jpg=bytes.fromhex('ffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffffc000110800010001010a0014ffda000c03010002110311003f00f807ffd9'); f=tempfile.NamedTemporaryFile(suffix='.jpg',delete=False); f.write(jpg); f.close(); print(f.name)")
         SMOKE=$(curl -sf --max-time 30 -X POST "$BASE/v1/analyze" -F "file=@$TMPJPG" -o /dev/null -w "%{http_code}" || echo "000")
         python3 -c "import os; os.unlink('$TMPJPG')"
-        printf '| /v1/analyze (smoke 1x1 JPEG) | %s |\n' "$SMOKE" >> "$SUMMARY"
-        if [[ "$SMOKE" != "200" && "$SMOKE" != "422" ]]; then printf 'Quality Gate: **fallido** -- smoke respondio %s.\n' "$SMOKE" >> "$SUMMARY"; exit 1; fi
-        printf '\nQuality Gate: **aprobado** -- liveness, readiness y smoke confirmados.\n' >> "$SUMMARY"
+        printf '| /v1/analyze (smoke 1x1 JPEG) | %s |\n' "$SMOKE"
+        if [[ "$SMOKE" != "200" && "$SMOKE" != "422" ]]; then printf 'Quality Gate: **fallido** -- smoke respondio %s.\n' "$SMOKE"; exit 1; fi
+        printf '\nQuality Gate: **aprobado** -- liveness, readiness y smoke confirmados.\n'
+        } >> "$SUMMARY"
   entrega-promocion-externa:
     name: Production · autorización externa
     runs-on: ubuntu-latest
