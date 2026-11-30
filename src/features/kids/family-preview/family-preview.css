@@ -6,3 +6,52 @@
 @media(prefers-reduced-motion:reduce){.family-preview *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .family-mobile-more{position:absolute;right:12px;bottom:calc(100% + 10px);display:grid;gap:2px;width:min(280px,calc(100vw - 24px));padding:10px;border:1px solid var(--kids-border-default);border-radius:12px;background:#fff;box-shadow:var(--kids-shadow-overlay)}.family-mobile-more button,.family-mobile-more a{display:block;width:100%;padding:10px;border:0;border-radius:7px;background:transparent;color:var(--kids-text-primary);text-align:left;text-decoration:none;font-weight:700}.family-mobile-more button:hover,.family-mobile-more a:hover{background:var(--kids-bg-brand-soft)}
 @media(max-width:700px){.family-mobile-nav{padding-left:70px}.family-mobile-nav>button{min-width:0;flex:1}}
+
+/* ── Sidebar dev item ── */
+.family-sidebar-dev button{font-size:.78rem;color:var(--kids-text-secondary)}
+
+/* ── Plan cards ── */
+.family-plan-premium-card{border-radius:16px;overflow:hidden;border:1px solid #0a3245}
+.family-plan-premium-header{background:linear-gradient(135deg,#0d3d50,#1a5f7a);padding:24px 28px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.family-plan-badge{display:grid;place-items:center;min-width:52px;padding:5px 10px;border-radius:99px;background:#ffc443;color:#102a43;font-size:.75rem;font-weight:900;letter-spacing:.06em}
+.family-plan-body{padding:20px 24px;display:grid;gap:16px;background:#fff}
+.family-plan-feature-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.family-plan-feature{display:flex;align-items:flex-start;gap:9px;font-size:.9rem}
+.family-plan-feature.active{color:var(--kids-text-primary)}
+.family-plan-feature.pending{color:#5a7080}
+.family-plan-feature.unavailable{color:#a0b4be;text-decoration:line-through}
+.family-plan-feature-icon{flex-shrink:0;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:.8rem}
+.family-plan-feature.active .family-plan-feature-icon{background:#def4e8;color:#247a59}
+.family-plan-feature.pending .family-plan-feature-icon{background:#fdf3d2;color:#8a6500}
+.family-plan-feature.unavailable .family-plan-feature-icon{background:#eef2f4;color:#90aab5}
+
+/* ── DentiFamily widget ── */
+.denti-family-launcher{position:fixed;bottom:24px;right:24px;z-index:50;display:flex;align-items:center;gap:8px;padding:10px 16px 10px 10px;border:none;border-radius:99px;background:#087f8c;color:#fff;box-shadow:0 4px 20px #087f8c55;cursor:pointer;font-weight:750;font-size:.9rem}
+.denti-family-launcher:hover{background:#076470}
+.denti-family-launcher-label{white-space:nowrap}
+.denti-family-widget{position:fixed;bottom:24px;right:24px;z-index:50;width:min(360px,calc(100vw - 32px));border-radius:16px;background:#fff;box-shadow:0 8px 40px #102a4322;border:1px solid #d2e8ea;overflow:hidden;display:flex;flex-direction:column}
+.denti-family-widget.minimized{height:auto}
+.denti-family-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:#087f8c;color:#fff}
+.denti-family-header-info{display:flex;align-items:center;gap:8px}
+.denti-family-header-info strong{display:block;font-size:.9rem;color:#fff}
+.denti-family-header-info span{display:block;font-size:.7rem;color:rgba(255,255,255,.75)}
+.denti-family-header-actions{display:flex;gap:4px}
+.denti-family-header-actions button{width:30px;height:30px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;font-size:.9rem}
+.denti-family-body{padding:16px;display:grid;gap:10px;max-height:260px;overflow-y:auto;background:#fafcfc}
+.denti-family-bubble{padding:12px 14px;border-radius:12px;background:#e8f7f6}
+.denti-family-bubble p{margin:0 0 6px;font-size:.87rem;line-height:1.5}
+.denti-family-bubble p:last-child{margin:0}
+.denti-family-disclaimer{font-size:.74rem!important;color:var(--kids-text-secondary)!important}
+.denti-family-suggestions{display:flex;flex-wrap:wrap;gap:6px}
+.denti-family-suggestion{border:1px solid #b5d8db;border-radius:99px;padding:5px 12px;font-size:.78rem;background:#fff;color:var(--kids-action-hover);cursor:pointer}
+.denti-family-suggestion:hover{background:#dff4f3}
+.denti-family-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--kids-border-default);background:#fff}
+.denti-family-input{flex:1;border:1px solid var(--kids-border-default);border-radius:8px;padding:8px 12px;font:inherit;font-size:.87rem;outline:none}
+.denti-family-input:focus{border-color:var(--kids-action-primary);box-shadow:0 0 0 2px #087f8c22}
+.denti-family-send{width:36px;height:36px;border-radius:8px;border:none;background:var(--kids-action-primary);color:#fff;cursor:pointer;font-size:1rem;flex-shrink:0}
+.denti-family-send:disabled{background:#c4dce1;cursor:default}
+@media(max-width:700px){.denti-family-launcher{bottom:80px;right:16px}.denti-family-widget{bottom:80px;right:16px}}
+.family-sidebar nav{min-height:0;overflow-y:auto}
+.family-geo-controls{display:grid;gap:12px;margin:20px 0}.family-geo-location,.family-geo-filters{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.family-geo-location .kids-field,.family-geo-filters .kids-field{min-width:180px;max-width:240px;flex:1}.family-geo-btn,.family-geo-tabs button{border:1px solid var(--kids-border-default);border-radius:10px;padding:10px 14px;background:#fff;color:var(--kids-text-primary);font-weight:700}.family-geo-btn:hover,.family-geo-tabs button:hover{border-color:var(--kids-action-primary)}.family-geo-status{padding:9px 12px;border-radius:10px;background:#e8f7f6}.family-geo-sep{color:var(--kids-text-secondary)}.family-geo-radius{display:flex;align-items:center;gap:8px;font-weight:700}.family-geo-radius select{padding:9px;border:1px solid var(--kids-border-default);border-radius:9px;background:#fff}.family-geo-check{display:flex;align-items:center;gap:7px}.family-geo-tabs{display:flex;gap:7px;margin:20px 0}.family-geo-tabs button[aria-selected=true]{background:var(--kids-action-primary);border-color:var(--kids-action-primary);color:#fff}
+.family-geo-map{position:relative;min-height:480px;margin:20px 0;border:1px solid #b6d8dc;border-radius:22px;overflow:hidden;background:linear-gradient(40deg,transparent 46%,#fff8 47% 49%,transparent 50%),linear-gradient(130deg,transparent 42%,#fff8 43% 45%,transparent 46%),repeating-linear-gradient(0deg,#e8f5f1 0 74px,#dcefe8 75px 77px);}.family-geo-map-note{position:absolute;z-index:2;top:12px;left:12px;margin:0!important;padding:8px 12px;border-radius:9px;background:#fffffff2;font-size:.8rem}.family-geo-district-label,.family-geo-user-pin,.family-geo-pin{position:absolute}.family-geo-district-label{color:#587d82;font-size:.8rem;font-weight:800;transform:translate(-50%,22px)}.family-geo-user-pin{z-index:4;transform:translate(-50%,-90%)}.family-geo-pin{z-index:3;display:grid;justify-items:center;gap:2px;min-width:38px;border:0;border-radius:20px;padding:6px 8px;background:#087f8c;color:#fff;box-shadow:0 3px 12px #16475266;transform:translate(-50%,-70%)}.family-geo-pin.unavailable{background:#718b94}.family-geo-pin.selected{outline:3px solid #ffc443}.family-geo-pin-label{font-size:.68rem}.family-geo-detail-overlay{position:fixed;z-index:80;inset:0;display:grid;place-items:center;padding:16px;background:#102a4388}.family-geo-detail-panel{position:relative;width:min(460px,100%);max-height:90dvh;overflow:auto;padding:25px;border-radius:20px;background:#fff;box-shadow:var(--kids-shadow-overlay)}.family-geo-detail-close{position:absolute;top:12px;right:12px;border:0;background:transparent;font-size:1.4rem}
+@media(max-width:700px){.family-geo-location .kids-field,.family-geo-filters .kids-field{max-width:none;min-width:100%}.family-geo-map{min-height:400px}.family-geo-map-note{max-width:calc(100% - 24px)}}
