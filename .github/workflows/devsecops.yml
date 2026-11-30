@@ -561,46 +561,51 @@ jobs:
     name: "ML Backend \xB7 Estado CI en DentaIA-Kids-ML"
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      ml_sha: ${{ steps.ci-status.outputs.ml_sha }}
+    env:
+      ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
+      ML_REPO: ann0912/DentaIA-Kids-ML
+      ML_BRANCH: main
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       with:
         persist-credentials: false
     - name: "Verificar CI del backend ML (read-only)"
+      id: ci-status
       run: node scripts/ci/ml-backend.mjs status
-      env:
-        ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
-        ML_REPO: ann0912/DentaIA-Kids-ML
-        ML_BRANCH: main
 
   ml-contrato:
     name: "ML Backend \xB7 Contrato OpenAPI"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: ml-ci-estado
+    env:
+      ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
+      ML_REPO: ann0912/DentaIA-Kids-ML
+      ML_SHA: ${{ needs.ml-ci-estado.outputs.ml_sha }}
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       with:
         persist-credentials: false
     - name: "Validar docs/openapi.json del backend ML"
       run: node scripts/ci/ml-backend.mjs contract
-      env:
-        ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
-        ML_REPO: ann0912/DentaIA-Kids-ML
 
   ml-trazabilidad:
     name: "ML Backend \xB7 Trazabilidad de version"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: ml-ci-estado
+    env:
+      ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
+      ML_REPO: ann0912/DentaIA-Kids-ML
+      ML_SHA: ${{ needs.ml-ci-estado.outputs.ml_sha }}
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       with:
         persist-credentials: false
     - name: "Registrar SHA del backend ML y pruebas con pesos privados"
       run: node scripts/ci/ml-backend.mjs traceability
-      env:
-        ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
-        ML_REPO: ann0912/DentaIA-Kids-ML
 
   ml-quality-gate:
     name: "ML Backend \xB7 Quality Gate"
@@ -819,33 +824,43 @@ jobs:
 
 
   entrega-disponibilidad-ml:
-    name: "Postdespliegue \xB7 Health del backend ML"
+    name: "Postdespliegue \xB7 Liveness, readiness y smoke del backend ML"
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     needs:
     - entrega-publicacion
+    env:
+      ML_API_URL: ${{ secrets.ML_API_URL }}
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       with:
         persist-credentials: false
-    - name: "Comprobar /health/live del backend ML (si ML_API_URL configurada)"
+    - name: "Liveness, readiness y smoke inference del backend ML"
+      shell: bash
       run: |
-        if [ -z "$ML_API_URL" ]; then
-          echo "## Postdespliegue · Backend ML" >> "$GITHUB_STEP_SUMMARY"
-          echo "ML_API_URL no configurada — backend ML pendiente de despliegue en Railway." >> "$GITHUB_STEP_SUMMARY"
-          echo "Configura el secreto ML_API_URL cuando el backend esté desplegado." >> "$GITHUB_STEP_SUMMARY"
+        set -euo pipefail
+        SUMMARY="$GITHUB_STEP_SUMMARY"
+        printf '## Postdespliegue Backend ML\n' >> "$SUMMARY"
+        if [ -z "${ML_API_URL:-}" ]; then
+          printf '| Estado | Detalle |\n| --- | --- |\n' >> "$SUMMARY"
+          printf '| **Railway ML** | Pendiente de configuracion -- ML_API_URL no configurado |\n' >> "$SUMMARY"
+          printf 'Quality Gate: **pendiente** -- no se simulo exito; Railway ML no desplegado.\n' >> "$SUMMARY"
           exit 0
         fi
-        STATUS=$(curl -sf --max-time 15 "${ML_API_URL}/health/live" -o /dev/null -w "%{http_code}" || echo "000")
-        echo "## Postdespliegue · Backend ML" >> "$GITHUB_STEP_SUMMARY"
-        echo "URL: \`${ML_API_URL}/health/live\` · HTTP: **${STATUS}**" >> "$GITHUB_STEP_SUMMARY"
-        if [ "$STATUS" != "200" ]; then
-          echo "Quality Gate: **fallido** — el backend ML no respondió 200." >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-        fi
-        echo "Quality Gate: **aprobado**." >> "$GITHUB_STEP_SUMMARY"
-      env:
-        ML_API_URL: ${{ secrets.ML_API_URL }}
+        BASE="${ML_API_URL%/}"
+        LIVE=$(curl -sf --max-time 15 "$BASE/health/live" -o /dev/null -w "%{http_code}" || echo "000")
+        READY=$(curl -sf --max-time 15 "$BASE/health/ready" -o /dev/null -w "%{http_code}" || echo "000")
+        printf '| Endpoint | HTTP |\n| --- | --- |\n' >> "$SUMMARY"
+        printf '| /health/live | %s |\n' "$LIVE" >> "$SUMMARY"
+        printf '| /health/ready | %s |\n' "$READY" >> "$SUMMARY"
+        if [ "$LIVE" != "200" ]; then printf 'Quality Gate: **fallido** -- liveness respondio %s.\n' "$LIVE" >> "$SUMMARY"; exit 1; fi
+        if [ "$READY" != "200" ]; then printf 'Quality Gate: **fallido** -- readiness respondio %s (modelo no listo).\n' "$READY" >> "$SUMMARY"; exit 1; fi
+        TMPJPG=$(python3 -c "import tempfile; jpg=bytes.fromhex('ffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffffc000110800010001010a0014ffda000c03010002110311003f00f807ffd9'); f=tempfile.NamedTemporaryFile(suffix='.jpg',delete=False); f.write(jpg); f.close(); print(f.name)")
+        SMOKE=$(curl -sf --max-time 30 -X POST "$BASE/v1/analyze" -F "file=@$TMPJPG" -o /dev/null -w "%{http_code}" || echo "000")
+        python3 -c "import os; os.unlink('$TMPJPG')"
+        printf '| /v1/analyze (smoke 1x1 JPEG) | %s |\n' "$SMOKE" >> "$SUMMARY"
+        if [[ "$SMOKE" != "200" && "$SMOKE" != "422" ]]; then printf 'Quality Gate: **fallido** -- smoke respondio %s.\n' "$SMOKE" >> "$SUMMARY"; exit 1; fi
+        printf '\nQuality Gate: **aprobado** -- liveness, readiness y smoke confirmados.\n' >> "$SUMMARY"
   entrega-promocion-externa:
     name: Production · autorización externa
     runs-on: ubuntu-latest
