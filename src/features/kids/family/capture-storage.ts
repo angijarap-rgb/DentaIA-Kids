@@ -8,7 +8,8 @@ export function captureObjectPath(profileId: string, captureId: string, view: Ca
   return `${profileId}/${captureId}/${view}`;
 }
 
-export async function storeTestCapture(client: SupabaseClient<Database>, profileId: string, captureId: string, files: Partial<Record<CaptureView, File>>) {
+export async function storeTestCapture(client: SupabaseClient<Database>, profileId: string, captureId: string, files: Partial<Record<CaptureView, File>>, storageConsent: boolean) {
+  if (!storageConsent) throw new Error("Missing storage consent");
   if (!captureViews.every(({ id }) => files[id])) throw new Error("Missing capture views");
   const created = await client.from("kids_captures").insert({ id: captureId, profile_id: profileId });
   if (created.error) {
@@ -29,6 +30,6 @@ export async function storeTestCapture(client: SupabaseClient<Database>, profile
     if (error) throw error;
   }
 
-  const { error } = await client.rpc("kids_submit_capture", { capture: captureId });
+  const { error } = await client.rpc("kids_submit_capture_with_consent", { capture: captureId, storage_consent: storageConsent });
   if (error) throw error;
 }

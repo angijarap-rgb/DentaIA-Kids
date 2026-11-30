@@ -23,7 +23,7 @@ export type Database = {
         Relationships: []
       }
       kids_captures: {
-        Row: { id: string; profile_id: string; created_at: string; submitted_at: string | null; reviewed_at: string | null; reviewed_by: string | null; review_note: string | null }
+        Row: { id: string; profile_id: string; created_at: string; submitted_at: string | null; reviewed_at: string | null; reviewed_by: string | null; review_note: string | null; storage_consent_at: string | null; storage_consent_by: string | null; storage_consent_version: string | null }
         Insert: { id: string; profile_id: string }
         Update: never
         Relationships: []
@@ -598,6 +598,7 @@ export type Database = {
     Functions: {
       kids_set_professional_access: { Args: { profile: string; professional: string; enabled: boolean }; Returns: undefined }
       kids_submit_capture: { Args: { capture: string }; Returns: undefined }
+      kids_submit_capture_with_consent: { Args: { capture: string; storage_consent: boolean }; Returns: undefined }
       kids_review_capture: { Args: { capture: string; note: string }; Returns: undefined }
 
       access_premium_history: {

@@ -96,7 +96,7 @@ export default function CaptureReview({ client, profileId, onSaved }: {
     setBusy(true);
     setSaveError(false);
     try {
-      await storeTestCapture(client, profileId, id, files);
+      await storeTestCapture(client, profileId, id, files, persist);
       draft.current = null;
       setConfirmed(false);
       setPersist(false);

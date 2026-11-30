@@ -15,7 +15,7 @@ insert into public.kids_captures (id, profile_id) values ('88888888-8888-4888-88
 do $$
 begin
   begin
-    perform public.kids_submit_capture('88888888-8888-4888-8888-888888888888');
+    perform public.kids_submit_capture_with_consent('88888888-8888-4888-8888-888888888888', true);
     raise exception 'An incomplete capture got submitted';
   exception when check_violation then null;
   end;
@@ -50,8 +50,29 @@ $$;
 
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 update storage.objects set name = name where split_part(name, '/', 3) = 'front';
-select public.kids_submit_capture('88888888-8888-4888-8888-888888888888');
-select public.kids_submit_capture('88888888-8888-4888-8888-888888888888');
+do $$
+begin
+  begin
+    perform public.kids_submit_capture_with_consent('88888888-8888-4888-8888-888888888888', false);
+    raise exception 'Capture submitted without acknowledgement';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+
+select public.kids_submit_capture_with_consent('88888888-8888-4888-8888-888888888888', true);
+select public.kids_submit_capture_with_consent('88888888-8888-4888-8888-888888888888', true);
+do $$
+begin
+  if not exists (
+    select 1 from public.kids_captures where id = '88888888-8888-4888-8888-888888888888'
+      and storage_consent_at is not null and storage_consent_at = submitted_at
+      and storage_consent_by = '11111111-1111-4111-8111-111111111111'
+      and storage_consent_version = 'kids-qa-storage-v1'
+  ) then raise exception 'Missing capture acknowledgement'; end if;
+end;
+$$;
+
 
 do $$
 begin

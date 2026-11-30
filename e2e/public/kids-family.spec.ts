@@ -134,7 +134,8 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
           return route.fulfill({ headers, contentType: "image/png", body: pixel });
         }
       }
-      if (path.endsWith("/rpc/kids_submit_capture") && capture) {
+      if (path.endsWith("/rpc/kids_submit_capture_with_consent") && capture) {
+        expect(request.postDataJSON()).toEqual({ capture: capture.id, storage_consent: true });
         expect(uploads.size).toBe(3);
         capture.submitted_at = timestamp;
         return route.fulfill({ status: 204, headers });
