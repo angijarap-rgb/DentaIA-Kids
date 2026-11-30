@@ -2,8 +2,9 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Alert, Button, Card, Input, Select } from "@/design-system/components";
+import { Alert, Button, Card, Select } from "@/design-system/components";
 import type { Database } from "@/lib/supabase/database.types";
+import { ProfileForm } from "../family-preview/FamilyPreview";
 import CareRecord from "../professional/CareRecord";
 import WorkspaceNav from "./WorkspaceNav";
 import ShareAccess from "./ShareAccess";
@@ -93,14 +94,7 @@ export default function FamilyWorkspace({ client }: { client: SupabaseClient<Dat
         {profiles.length
           ? <ul className={styles.profiles}>{profiles.map(item => <li key={item.id}>{item.alias} · {item.age_group}</li>)}</ul>
           : <p>Crea un perfil para comenzar la prueba de captura.</p>}
-        <form className={styles.stack} onSubmit={createProfile}>
-          <Input label="Alias del perfil" name="alias" hint="Para las pruebas, usa un alias ficticio." required minLength={2} maxLength={40} />
-          <Select label="Rango de edad" name="ageGroup" required defaultValue="">
-            <option value="" disabled>Selecciona un rango</option>
-            {ageGroups.map(group => <option key={group}>{group}</option>)}
-          </Select>
-          <div className={styles.actions}><Button loading={busy} type="submit">Agregar perfil</Button></div>
-        </form>
+        <ProfileForm connected={{ onSubmit: createProfile, busy }} />
         {saved && <p role="status">Perfil guardado.</p>}
         {saveError && <Alert tone="error" title="Perfil infantil">{saveError}</Alert>}
       </Card>
