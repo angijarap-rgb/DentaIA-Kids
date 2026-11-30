@@ -9,7 +9,7 @@ test("panel familiar navega entre perfiles, historial, odontograma y permisos si
   await expect(page.getByRole("heading", { name: "Hola, Carla" })).toBeVisible();
   await page.getByRole("group", { name: "Seleccionar perfil infantil" }).getByRole("button", { name: /Mateo/ }).click();
   await expect(page.getByText("Esto es lo más importante sobre Mateo hoy.")).toBeVisible();
-  await page.getByRole("navigation", { name: "Familia" }).getByRole("button", { name: /Perfiles/ }).click();
+  await page.getByRole("navigation", { name: "Familia" }).getByRole("button", { name: "Mis hijos" }).click();
   await expect(page.getByRole("heading", { name: "Cada sonrisa tiene su espacio" })).toBeVisible();
   await page.getByRole("button", { name: "Editar" }).first().click();
   await page.getByRole("textbox", { name: "Nombre o apodo" }).fill("Sofi demo");
@@ -66,7 +66,7 @@ test("permisos y estados alternativos son reversibles sin servicios", async ({ p
   await expect(page.getByText("Dra. Lucía Rojas")).toBeVisible();
   await page.getByRole("button", { name: "Revocar acceso" }).click();
   await expect(page.getByText("No has compartido este perfil.")).toBeVisible();
-  await page.getByRole("navigation", { name: "Familia" }).getByRole("button", { name: /Estados UI/ }).click();
+  await page.goto(`${route}#estados`);
   await page.getByRole("button", { name: "Error", exact: true }).click();
   await expect(page.locator(".family-status").getByRole("alert")).toContainText("No pudimos cargar esta vista");
   await page.getByRole("button", { name: "Reintentar" }).click();
@@ -91,6 +91,21 @@ test("Aprender abre Learn tras integrar PR #4", async ({ page }) => {
   await page.getByRole("navigation", { name: "Familia" }).getByRole("link", { name: /Aprender/ }).click();
   await expect(page).toHaveURL(/\/kids\/learn$/);
   await expect(page.getByRole("heading", { name: "¡Hola! Soy Denti." })).toBeVisible();
+});
+
+test("directorio filtra por radio y conserva el profesional al solicitar cita", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: -12.1219, longitude: -77.0297 });
+  await page.goto(`${route}#directorio`);
+  await page.getByRole("button", { name: /Usar mi ubicación/ }).click();
+  await page.getByRole("combobox", { name: "Radio de búsqueda" }).selectOption("5");
+  await expect(page.getByRole("heading", { name: "Dra. Lucía Rojas" })).toBeVisible();
+  await page.getByRole("tab", { name: /Mapa/ }).click();
+  await expect(page.getByRole("region", { name: /Mapa de distritos/ })).toBeVisible();
+  await page.getByRole("tab", { name: /Lista/ }).click();
+  await page.getByRole("button", { name: "Cita", exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: /Solicitar cita/ })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Profesional" })).toHaveValue("dir-001");
 });
 
 for (const width of [1440, 768, 390, 320]) {

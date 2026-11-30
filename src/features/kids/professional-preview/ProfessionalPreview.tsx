@@ -45,12 +45,12 @@ const validViews: ProfView[] = [
   "evaluaciones", "revision", "odontograma", "historial", "agenda", "estados", "denti", "cuenta",
 ];
 
-function Brand() {
+function Brand({ isPro }: { isPro: boolean }) {
   return (
     <span className="prof-brand">
       <span aria-hidden="true" className="prof-brand-mark">✦</span>
       <strong>DentaIA</strong>
-      <span className="prof-brand-pill">Pro</span>
+      <span className="prof-brand-pill">{isPro ? "Pro" : "Kids"}</span>
     </span>
   );
 }
@@ -89,6 +89,7 @@ export default function ProfessionalPreview() {
 
   const selectedPatient = snapshot.patients.find(p => p.id === patientId) ?? snapshot.patients[0];
   const selectedEval = snapshot.evaluations.find(e => e.id === evalId) ?? snapshot.evaluations[0];
+  const isPro = snapshot.professional.subscription.plan === "pro" && snapshot.professional.subscription.mode !== "inactive";
 
   useEffect(() => {
     function syncHash() {
@@ -133,7 +134,7 @@ export default function ProfessionalPreview() {
   return (
     <div className="prof-preview">
       <aside className="prof-sidebar">
-        <Link href="/" aria-label="DentaIA Kids · inicio"><Brand /></Link>
+        <Link href="/" aria-label="DentaIA Kids · inicio"><Brand isPro={isPro} /></Link>
         <div className="prof-identity">
           <Avatar name={snapshot.professional.name} size="sm" />
           <span>
@@ -169,7 +170,7 @@ export default function ProfessionalPreview() {
 
       <div className="prof-main-wrap">
         <div className="prof-topbar">
-          <Brand />
+          <Brand isPro={isPro} />
           <Badge tone="warning">DEMO</Badge>
         </div>
         <main id="contenido" className="prof-main">
