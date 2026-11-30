@@ -1,4 +1,4 @@
-# DevSecOps centralizado: se ejecutan aquí las verificaciones REALES una sola vez.
+﻿# DevSecOps centralizado: se ejecutan aquí las verificaciones REALES una sola vez.
 # Los workflows especializados quedan disponibles solo mediante workflow_dispatch.
 name: DevSecOps · Pipeline integral
 'on':
@@ -555,6 +555,74 @@ jobs:
       env:
         NEEDS_JSON: ${{ toJSON(needs) }}
 
+
+
+  ml-ci-estado:
+    name: "ML Backend \xB7 Estado CI en DentaIA-Kids-ML"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ml_sha: ${{ steps.ci-status.outputs.ml_sha }}
+    env:
+      ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
+      ML_REPO: ann0912/DentaIA-Kids-ML
+      ML_BRANCH: main
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: "Verificar CI del backend ML (read-only)"
+      id: ci-status
+      run: node scripts/ci/ml-backend.mjs status
+
+  ml-contrato:
+    name: "ML Backend \xB7 Contrato OpenAPI"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: ml-ci-estado
+    env:
+      ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
+      ML_REPO: ann0912/DentaIA-Kids-ML
+      ML_SHA: ${{ needs.ml-ci-estado.outputs.ml_sha }}
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: "Validar docs/openapi.json del backend ML"
+      run: node scripts/ci/ml-backend.mjs contract
+
+  ml-trazabilidad:
+    name: "ML Backend \xB7 Trazabilidad de version"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: ml-ci-estado
+    env:
+      ML_CI_TOKEN: ${{ secrets.ML_CI_TOKEN }}
+      ML_REPO: ann0912/DentaIA-Kids-ML
+      ML_SHA: ${{ needs.ml-ci-estado.outputs.ml_sha }}
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: "Registrar SHA del backend ML y pruebas con pesos privados"
+      run: node scripts/ci/ml-backend.mjs traceability
+
+  ml-quality-gate:
+    name: "ML Backend \xB7 Quality Gate"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs:
+    - ml-ci-estado
+    - ml-contrato
+    - ml-trazabilidad
+    if: ${{ always() }}
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - run: python scripts/ci/summary.py --gate
+      env:
+        NEEDS_JSON: ${{ toJSON(needs) }}
   rutinas-sql:
     name: Rutinas · PostgreSQL y permisos RLS
     runs-on: ubuntu-latest
@@ -671,6 +739,7 @@ jobs:
     needs:
     - sec-quality-gate
     - ia-validacion-final
+    - ml-quality-gate
     if: ${{ always() }}
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -764,6 +833,47 @@ jobs:
         TARGET_EVENT: ${{ github.event_name }}
         TARGET_BRANCH: ${{ github.head_ref || github.ref_name }}
 
+
+  entrega-disponibilidad-ml:
+    name: "Postdespliegue \xB7 Liveness, readiness y smoke del backend ML"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+    - entrega-publicacion
+    env:
+      ML_API_URL: ${{ secrets.ML_API_URL }}
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: "Liveness, readiness y smoke inference del backend ML"
+      shell: bash
+      run: |
+        set -euo pipefail
+        SUMMARY="$GITHUB_STEP_SUMMARY"
+        {
+        printf '## Postdespliegue Backend ML\n'
+        if [ -z "${ML_API_URL:-}" ]; then
+          printf '| Estado | Detalle |\n| --- | --- |\n'
+          printf '| **Railway ML** | Pendiente de configuracion -- ML_API_URL no configurado |\n'
+          printf 'Quality Gate: **pendiente** -- no se simulo exito; Railway ML no desplegado.\n'
+          exit 0
+        fi
+        BASE="${ML_API_URL%/}"
+        LIVE=$(curl -sf --max-time 15 "$BASE/health/live" -o /dev/null -w "%{http_code}" || echo "000")
+        READY=$(curl -sf --max-time 15 "$BASE/health/ready" -o /dev/null -w "%{http_code}" || echo "000")
+        printf '| Endpoint | HTTP |\n| --- | --- |\n'
+        printf '| /health/live | %s |\n' "$LIVE"
+        printf '| /health/ready | %s |\n' "$READY"
+        if [ "$LIVE" != "200" ]; then printf 'Quality Gate: **fallido** -- liveness respondio %s.\n' "$LIVE"; exit 1; fi
+        if [ "$READY" != "200" ]; then printf 'Quality Gate: **fallido** -- readiness respondio %s (modelo no listo).\n' "$READY"; exit 1; fi
+        TMPJPG=$(python3 -c "import tempfile; jpg=bytes.fromhex('ffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffffc000110800010001010a0014ffda000c03010002110311003f00f807ffd9'); f=tempfile.NamedTemporaryFile(suffix='.jpg',delete=False); f.write(jpg); f.close(); print(f.name)")
+        SMOKE=$(curl -sf --max-time 30 -X POST "$BASE/v1/analyze" -F "file=@$TMPJPG" -o /dev/null -w "%{http_code}" || echo "000")
+        python3 -c "import os; os.unlink('$TMPJPG')"
+        printf '| /v1/analyze (smoke 1x1 JPEG) | %s |\n' "$SMOKE"
+        if [[ "$SMOKE" != "200" && "$SMOKE" != "422" ]]; then printf 'Quality Gate: **fallido** -- smoke respondio %s.\n' "$SMOKE"; exit 1; fi
+        printf '\nQuality Gate: **aprobado** -- liveness, readiness y smoke confirmados.\n'
+        } >> "$SUMMARY"
   entrega-promocion-externa:
     name: Production · autorización externa
     runs-on: ubuntu-latest
@@ -785,6 +895,7 @@ jobs:
     - entrega-commit
     - entrega-publicacion
     - entrega-disponibilidad
+    - entrega-disponibilidad-ml
     - entrega-promocion-externa
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

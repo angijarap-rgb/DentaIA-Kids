@@ -32,6 +32,10 @@ describe("configuración independiente", () => {
     expect(getKidsSupabaseConfig(local, "sb_secret_synthetic_fixture")).toBeNull();
     expect(getKidsSupabaseConfig("https://kidsqa.example.org", key)).toBeNull();
     expect(getKidsSupabaseConfig("https://kidsqa.supabase.co/nested", key)).toBeNull();
+    const kidsUrl = "https://axsflvlmihrplpzrhqjj.supabase.co";
+    expect(getKidsSupabaseConfig(undefined, undefined, kidsUrl + "/", key)).toEqual({ url: kidsUrl, publishableKey: key });
+    expect(getKidsSupabaseConfig(undefined, undefined, "https://legacy.supabase.co", key)).toBeNull();
+    expect(getKidsSupabaseConfig(kidsUrl, undefined, kidsUrl, key)).toBeNull();
     expect(getKidsSupabaseConfig(undefined, key)).toBeNull();
   });
 });

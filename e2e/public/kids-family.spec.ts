@@ -163,7 +163,7 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
   try {
     const family = familyPortal.page;
     const dentist = dentistPortal.page;
-    await expect(dentist.getByText("Por ahora ninguna familia")).toBeVisible();
+    await expect(dentist.getByText("Sin pacientes autorizados")).toBeVisible();
     await family.getByRole("checkbox", { name: /Confirmo que usaré/ }).check();
     for (const label of ["Frontal", "Lateral derecha", "Lateral izquierda"]) {
       await family.getByLabel(`Subir desde galería · ${label}`).setInputFiles({
@@ -180,7 +180,7 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
     await family.getByRole("button", { name: "Compartir perfil" }).click();
     await expect(family.getByText("Acceso concedido.")).toBeVisible();
     await dentist.getByRole("button", { name: "Actualizar accesos" }).click();
-    await expect(dentist.getByLabel("Perfil compartido")).toHaveValue(profile.id);
+    await dentist.getByRole("button", { name: "Ver expediente" }).click();
     await dentist.getByRole("button", { name: /2026/ }).click();
     await expect(dentist.getByAltText("Fotografía de prueba · Frontal")).toBeVisible();
     await dentist.getByLabel("Nota de revisión de prueba").fill("Revisión sintética");
@@ -192,11 +192,14 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
     await dentist.getByRole("button", { name: "Registrar en odontograma" }).click();
     await expect(dentist.getByText("Registro de pieza guardado.")).toBeVisible();
     await family.getByRole("button", { name: "Actualizar historial" }).click();
+    await family.getByRole("button", { name: /2026/ }).click();
+    await expect(family.getByText("Revisión profesional de prueba: Revisión sintética")).toBeVisible();
     await family.getByRole("button", { name: /Pieza 54:/ }).click();
     await expect(family.getByText("Registro sintético de la pieza")).toBeVisible();
     await family.getByRole("button", { name: "Revocar acceso" }).click();
     await expect(family.getByText("Acceso revocado.")).toBeVisible();
     await dentist.getByRole("button", { name: "Actualizar accesos" }).click();
+    await expect(dentist.getByText("Sin pacientes autorizados")).toBeVisible();
     await expect(dentist.getByRole("heading", { name: "Odontograma 2D" })).toHaveCount(0);
   } finally {
     await Promise.all([familyPortal.context.close(), dentistPortal.context.close()]);

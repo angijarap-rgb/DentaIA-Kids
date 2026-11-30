@@ -2,11 +2,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
-import { Alert, Badge, Button, Card, Select } from "@/design-system/components";
+import { Alert, Badge, Button, Card } from "@/design-system/components";
 import type { Database } from "@/lib/supabase/database.types";
 import type { FamilyProfile } from "../family/model";
 import styles from "../family/family.module.css";
 import WorkspaceNav from "../family/WorkspaceNav";
+import { PatientsScreen } from "../professional-preview/ProfessionalPreview";
 import CareRecord from "./CareRecord";
 
 export default function ProfessionalWorkspace({ client, userId }: { client: SupabaseClient<Database>; userId: string }) {
@@ -23,7 +24,7 @@ export default function ProfessionalWorkspace({ client, userId }: { client: Supa
       if (controller.signal.aborted) return;
       if (error) throw error;
       setProfiles(data);
-      setSelected(previous => data.some(profile => profile.id === previous) ? previous : data[0]?.id ?? "");
+      setSelected(previous => data.some(profile => profile.id === previous) ? previous : "");
     }
     void load().catch(() => {
       if (!controller.signal.aborted) {
@@ -43,15 +44,20 @@ export default function ProfessionalWorkspace({ client, userId }: { client: Supa
           <h2>Perfiles compartidos</h2>
           <p>Comparte este código con una familia para que te habilite acceso al perfil que seleccione.</p>
           <code className={styles.code}>{userId}</code>
-          <div><Button variant="secondary" onClick={() => { setError(false); setRevision(value => value + 1); }}>Actualizar accesos</Button></div>
+          <div><Button variant="secondary" onClick={() => { setError(false); setProfiles(undefined); setSelected(""); setRevision(value => value + 1); }}>Actualizar accesos</Button></div>
           {error && <Alert tone="error" title="Accesos no disponibles">Vuelve a cargar los perfiles.</Alert>}
           {!profiles && !error && <p role="status">Comprobando accesos…</p>}
-          {profiles?.length === 0 && <p>Por ahora ninguna familia te ha otorgado acceso.</p>}
-          {!!profiles?.length && <Select label="Perfil compartido" value={selected} onChange={event => setSelected(event.target.value)}>
-            {profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.alias} · {profile.age_group}</option>)}
-          </Select>}
       </Card>
-      {selected && <CareRecord key={selected} client={client} profileId={selected} professional />}
+      {profiles && <div className="prof-preview prof-preview-embedded">
+        <PatientsScreen connected patients={profiles.map(({ id, alias, age_group }) => ({ id, alias, ageGroup: age_group }))}
+          selectedId={selected} go={(view, id) => {
+            if (view === "expediente" && id) setSelected(id);
+          }} />
+      </div>}
+      {selected && <section aria-label="Expediente clínico" className={styles.stack}>
+        <h2>Expediente clínico · {profiles?.find(profile => profile.id === selected)?.alias}</h2>
+        <CareRecord key={selected} client={client} profileId={selected} professional />
+      </section>}
     </div>
   </div>;
 }

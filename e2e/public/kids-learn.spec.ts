@@ -19,7 +19,7 @@ test("Learn: misiones, temporizador, pausa y recompensa de práctica", async ({ 
   await expect(page.getByRole("heading", { name: "¡Lo lograste!" })).toBeVisible();
   await expect(page.getByText(/Insignia de práctica: Muelas brillantes/)).toBeVisible();
   await page.getByRole("button", { name: "Volver a mis actividades" }).click();
-  await expect(page.getByText("1 de 4 actividades exploradas en esta sesión.")).toBeVisible();
+  await expect(page.getByText("1 de 6 actividades exploradas en esta sesión.")).toBeVisible();
   expect(requests).toEqual([]);
 });
 
@@ -35,6 +35,22 @@ test("Learn: lección y explorador FDI navegables", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Piezas dentales" }).getByRole("button", { name: "36" })).toHaveCount(0);
   await page.getByRole("group", { name: "Piezas dentales" }).getByRole("button", { name: "55" }).click();
   await expect(page.getByRole("heading", { name: "Pieza 55" })).toBeVisible();
+});
+
+test("Learn: alimentos y cuestionario completan el progreso", async ({ page }) => {
+  await page.goto("/kids/learn");
+  await page.getByRole("button", { name: /¿Qué comen tus dientes?/ }).click();
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("button", { name: "Más a menudo" }).click();
+    await page.getByRole("button", { name: i === 9 ? "Terminar actividad" : "Siguiente alimento" }).click();
+  }
+  await page.getByRole("button", { name: "Volver a mis actividades" }).click();
+  await page.getByRole("button", { name: /¿Cuánto sabes?/ }).click();
+  for (let i = 0; i < 5; i++) {
+    await page.locator(".learn-interactive-options button").first().click();
+    await page.getByRole("button", { name: i === 4 ? "Ver mi progreso" : "Siguiente pregunta" }).click();
+  }
+  await expect(page.getByText("2 de 6 actividades exploradas.")).toBeVisible();
 });
 
 test("enlace público al espacio infantil abre Learn sin servicios", async ({ page }) => {

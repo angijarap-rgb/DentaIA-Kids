@@ -112,7 +112,7 @@ export default function FamilyWorkspace({ client }: { client: SupabaseClient<Dat
           </Select>
           <CaptureReview key={profile.id} client={client} profileId={profile.id} onSaved={() => setRecordRevision(value => value + 1)} />
         </Card>
-        <ShareAccess key={`share-${profile.id}`} client={client} profileId={profile.id} />
+        <ShareAccess key={`share-${profile.id}`} client={client} profileId={profile.id} alias={profile.alias} />
         <CareRecord key={`record-${profile.id}`} client={client} profileId={profile.id} revision={recordRevision} />
       </>}
     </div>

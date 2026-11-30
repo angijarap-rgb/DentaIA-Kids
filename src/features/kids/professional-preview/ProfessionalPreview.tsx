@@ -45,12 +45,12 @@ const validViews: ProfView[] = [
   "evaluaciones", "revision", "odontograma", "historial", "agenda", "estados", "denti", "cuenta",
 ];
 
-function Brand() {
+function Brand({ isPro }: { isPro: boolean }) {
   return (
     <span className="prof-brand">
       <span aria-hidden="true" className="prof-brand-mark">✦</span>
       <strong>DentaIA</strong>
-      <span className="prof-brand-pill">Pro</span>
+      <span className="prof-brand-pill">{isPro ? "Pro" : "Kids"}</span>
     </span>
   );
 }
@@ -89,6 +89,7 @@ export default function ProfessionalPreview() {
 
   const selectedPatient = snapshot.patients.find(p => p.id === patientId) ?? snapshot.patients[0];
   const selectedEval = snapshot.evaluations.find(e => e.id === evalId) ?? snapshot.evaluations[0];
+  const isPro = snapshot.professional.subscription.plan === "pro" && snapshot.professional.subscription.mode !== "inactive";
 
   useEffect(() => {
     function syncHash() {
@@ -133,7 +134,7 @@ export default function ProfessionalPreview() {
   return (
     <div className="prof-preview">
       <aside className="prof-sidebar">
-        <Link href="/" aria-label="DentaIA Kids · inicio"><Brand /></Link>
+        <Link href="/" aria-label="DentaIA Kids · inicio"><Brand isPro={isPro} /></Link>
         <div className="prof-identity">
           <Avatar name={snapshot.professional.name} size="sm" />
           <span>
@@ -169,7 +170,7 @@ export default function ProfessionalPreview() {
 
       <div className="prof-main-wrap">
         <div className="prof-topbar">
-          <Brand />
+          <Brand isPro={isPro} />
           <Badge tone="warning">DEMO</Badge>
         </div>
         <main id="contenido" className="prof-main">
@@ -382,12 +383,20 @@ function DashboardScreen({ snapshot, go }: { snapshot: ProfessionalSnapshot; go:
 }
 
 /* ── Pacientes ── */
-function PatientsScreen({ patients, selectedId, go }: { patients: PatientRecord[]; selectedId: string; go: (v: ProfView, pId?: string) => void }) {
+type PatientCard = Pick<PatientRecord, "id" | "alias" | "ageGroup"> &
+  Partial<Pick<PatientRecord, "dentition" | "sharedBy" | "lastCaptureDate" | "pendingReviews">>;
+
+export function PatientsScreen({ patients, selectedId, go, connected = false }: {
+  patients: PatientCard[];
+  selectedId: string;
+  go: (v: ProfView, pId?: string) => void;
+  connected?: boolean;
+}) {
   return (
     <>
       <SectionHead eyebrow="PACIENTES AUTORIZADOS" title="Pacientes que te han compartido su perfil" description="Solo ves a los pacientes cuyos tutores te han otorgado acceso." />
       {patients.length === 0
-        ? <EmptyState title="Sin pacientes autorizados" description="Cuando un tutor comparta el perfil de su hijo, aparecerá aquí." action={<Button variant="secondary" onClick={() => go("dashboard")}>Volver al inicio</Button>} />
+        ? <EmptyState title="Sin pacientes autorizados" description="Cuando un tutor comparta el perfil de su hijo, aparecerá aquí." action={!connected && <Button variant="secondary" onClick={() => go("dashboard")}>Volver al inicio</Button>} />
         : (
           <div className="prof-patients-grid">
             {patients.map(p => (
@@ -396,14 +405,14 @@ function PatientsScreen({ patients, selectedId, go }: { patients: PatientRecord[
                 <div>
                   <h2>{p.alias}</h2>
                   <Badge>{p.ageGroup}</Badge>
-                  <p>Dentición {p.dentition}</p>
-                  <p>Tutor: {p.sharedBy}</p>
+                  {p.dentition && <p>Dentición {p.dentition}</p>}
+                  {p.sharedBy && <p>Tutor: {p.sharedBy}</p>}
                   {p.lastCaptureDate && <p>Última captura: {formatDate(p.lastCaptureDate)}</p>}
                 </div>
-                {p.pendingReviews > 0 && <span style={{display:"flex",alignItems:"center",gap:6}}><span className="prof-counter kids-badge kids-badge--warning">{p.pendingReviews}</span><small style={{fontSize:".75rem",color:"var(--kids-text-secondary)"}}>pendiente{p.pendingReviews !== 1 ? "s" : ""}</small></span>}
+                {!!p.pendingReviews && <span style={{display:"flex",alignItems:"center",gap:6}}><span className="prof-counter kids-badge kids-badge--warning">{p.pendingReviews}</span><small style={{fontSize:".75rem",color:"var(--kids-text-secondary)"}}>pendiente{p.pendingReviews !== 1 ? "s" : ""}</small></span>}
                 <div className="prof-actions">
                   <Button onClick={() => go("expediente", p.id)}>Ver expediente →</Button>
-                  <Button variant="secondary" onClick={() => go("odontograma", p.id)}>Odontograma</Button>
+                  {!connected && <Button variant="secondary" onClick={() => go("odontograma", p.id)}>Odontograma</Button>}
                 </div>
               </Card>
             ))}

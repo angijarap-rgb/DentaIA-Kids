@@ -12,6 +12,7 @@ export default function ProfessionalKidsPage() {
     process.env.NEXT_PUBLIC_KIDS_SUPABASE_URL,
     process.env.NEXT_PUBLIC_KIDS_SUPABASE_PUBLISHABLE_KEY,
     process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   );
 
   return <main id="contenido" className={`${styles.page} ${styles.professionalPage}`}>
