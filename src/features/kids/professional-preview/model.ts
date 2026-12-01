@@ -231,6 +231,37 @@ export const demoProf: ProfessionalSnapshot = {
   ],
 };
 
+/** Funcionalidades por plan profesional — fuente única de verdad. */
+export type PlanFeature = { label: string; status: "active" | "pending" | "unavailable" };
+
+export const FREE_PROF_FEATURES: PlanFeature[] = [
+  { label: "Hasta 5 pacientes activos", status: "active" },
+  { label: "Revisión básica de evaluaciones", status: "active" },
+  { label: "Odontograma 2D", status: "active" },
+  { label: "Historial de notas básico", status: "active" },
+  { label: "Agenda y solicitudes", status: "active" },
+  { label: "Perfil profesional verificado (COP)", status: "active" },
+  { label: "Pacientes ilimitados", status: "unavailable" },
+  { label: "Visor ML con capas de análisis", status: "unavailable" },
+  { label: "Asistente Denti Clinical (IA)", status: "unavailable" },
+  { label: "Teleconsulta integrada", status: "unavailable" },
+  { label: "Exportación PDF del historial", status: "unavailable" },
+];
+
+export const PRO_PROF_FEATURES: PlanFeature[] = [
+  { label: "Pacientes ilimitados", status: "active" },
+  { label: "Revisión de evaluaciones", status: "active" },
+  { label: "Expediente clínico completo", status: "active" },
+  { label: "Odontograma 2D interactivo", status: "active" },
+  { label: "Historial de notas clínicas", status: "active" },
+  { label: "Agenda y gestión de solicitudes", status: "active" },
+  { label: "Perfil profesional verificado (COP)", status: "active" },
+  { label: "Visor fotográfico con capas de análisis ML", status: "pending" },
+  { label: "Asistente Denti Clinical (IA)", status: "pending" },
+  { label: "Teleconsulta integrada", status: "pending" },
+  { label: "Exportación PDF del historial clínico", status: "pending" },
+];
+
 export const appointmentTypeLabel: Record<AppointmentType, string> = {
   first_visit: "Primera visita",
   followup: "Seguimiento",
