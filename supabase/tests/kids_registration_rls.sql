@@ -8,11 +8,11 @@ declare
   unconfirmed uuid := gen_random_uuid();
   original_consent timestamptz;
 begin
-  insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
-  values (guardian, guardian::text || '@example.invalid', now(), '{}'),
-         (applicant, applicant::text || '@example.invalid', now(), '{}'),
-         (admin, admin::text || '@example.invalid', now(), '{"kids_role":"kids_admin"}'),
-         (unconfirmed, unconfirmed::text || '@example.invalid', null, '{}');
+  insert into auth.users (id, email_confirmed_at, raw_app_meta_data)
+  values (guardian, now(), '{}'),
+         (applicant, now(), '{}'),
+         (admin, now(), '{"kids_role":"kids_admin"}'),
+         (unconfirmed, null, '{}');
 
   set local role authenticated;
   perform set_config('request.jwt.claim.sub', unconfirmed::text, true);
