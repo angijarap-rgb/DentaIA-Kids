@@ -79,8 +79,8 @@ function TinyLink({ children, onClick }: { children: React.ReactNode; onClick: (
 export type ConnectedProfessionalProps = {
   userId: string;
   userEmail: string;
-  patients: import("./model").PatientRecord[];
-  evaluations: import("./model").EvaluationItem[];
+  patients: PatientRecord[];
+  evaluations: EvaluationItem[];
   onSignOut: () => void;
   onReload: () => void;
   onMarkReviewed?: (captureId: string, note: string) => Promise<void>;
