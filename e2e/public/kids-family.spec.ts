@@ -39,7 +39,7 @@ for (const failure of ["estado", "finalización"] as const) {
     await page.getByLabel("Correo electrónico").fill(user.email);
     await page.getByLabel("Contraseña").fill("synthetic-password");
     await page.getByRole("button", { name: "Ingresar" }).click();
-    await expect(page.getByRole("alert")).toContainText(failure === "estado" ? "No pudimos comprobar tu registro" : "No pudimos completar tu registro");
+    await expect(page.getByRole("alert").filter({ hasText: "No pudimos" })).toContainText(failure === "estado" ? "No pudimos comprobar tu registro" : "No pudimos completar tu registro");
     await expect(page.getByRole("navigation", { name: "Familia" })).toHaveCount(0);
     await expect(page.getByText("Menor de prueba")).toHaveCount(0);
   });
