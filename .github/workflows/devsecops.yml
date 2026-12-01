@@ -709,12 +709,15 @@ jobs:
           createdb dentaia_kids_ci
           psql -d dentaia_kids_ci -v ON_ERROR_STOP=1 \
             -f scripts/qa/kids/01_auth_fixture.sql \
-            -f supabase/migrations/20261129170000_kids_family_profiles.sql \
-            -f supabase/migrations/20261129171000_kids_professional_care.sql \
-            -f supabase/migrations/20261130072201_kids_capture_consent.sql \
+            -f supabase/migrations/20261129180648_kids_family_profiles.sql \
+            -f supabase/migrations/20261129180705_kids_professional_care.sql \
+            -f supabase/migrations/20261130072657_kids_capture_consent.sql \
+            -f supabase/migrations/20261201050826_kids_complete_registration.sql \
+            -f supabase/migrations/20261201050835_kids_family_registration.sql \
             -f supabase/tests/kids_security_contract.sql \
             -f supabase/tests/kids_family_profiles_rls.sql \
-            -f supabase/tests/kids_professional_care_rls.sql
+            -f supabase/tests/kids_professional_care_rls.sql \
+            -f supabase/tests/kids_registration_rls.sql
 
   integridad-aplicacion:
     name: Integración · calidad y pruebas
