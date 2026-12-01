@@ -1,6 +1,6 @@
 /**
  * DentaIA Kids — QA visual reproducible (no corre en CI por defecto)
- * Para ejecutar: npx playwright test e2e/public/kids-qa-visual.spec.ts --config=e2e/playwright.config.ts
+ * Para ejecutar: npx playwright test --config=playwright.visual.config.ts
  * Genera evidencias en output/playwright/closing-qa/screens/
  * Ninguna ruta aquí contacta servicios reales.
  */
@@ -8,7 +8,6 @@ import { test } from "playwright/test";
 import path from "path";
 import fs from "fs";
 
-const BASE = "http://localhost:3000";
 const OUT = path.resolve(__dirname, "../../output/playwright/closing-qa/screens");
 
 test.beforeAll(() => { fs.mkdirSync(OUT, { recursive: true }); });
@@ -16,7 +15,7 @@ test.beforeAll(() => { fs.mkdirSync(OUT, { recursive: true }); });
 type Page = import("playwright/test").Page;
 
 async function goTo(page: Page, url: string, waitMs = 1800) {
-  await page.goto(BASE + url);
+  await page.goto(url);
   await page.waitForLoadState("domcontentloaded");
   await page.waitForTimeout(waitMs);
 }

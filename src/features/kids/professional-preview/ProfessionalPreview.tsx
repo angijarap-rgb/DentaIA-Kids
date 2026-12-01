@@ -143,15 +143,21 @@ export default function ProfessionalPreview({ connected }: { connected?: Connect
 
   useEffect(() => {
     function syncHash() {
+      if (connected && connected.patients.length === 0) { setView("pacientes"); return; }
       const target = window.location.hash.slice(1);
       if (validViews.includes(target as ProfView)) setView(target as ProfView);
     }
     syncHash();
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
-  }, []);
+  }, [connected]);
 
   function go(next: ProfView, pId?: string, eId?: string) {
+    if (connected && connected.patients.length === 0 && ["expediente", "evaluaciones", "revision", "odontograma", "historial"].includes(next)) {
+      setView("pacientes");
+      window.location.hash = "pacientes";
+      return;
+    }
     setNotice(""); setIsLoading(false); setIsError(false); setIsEmpty(false); setShowMobileMore(false);
     if (pId) setPatientId(pId);
     if (eId) setEvalId(eId);

@@ -102,13 +102,13 @@ export default function ProfessionalPortalConnected({ client, user, onSignOut }:
 
   if (!patients) return <p role="status">Cargando tu portal profesional…</p>;
 
-  return <ProfessionalPreview connected={{
+  return <ProfessionalPreview key={`${user.id}:${patients.map(patient => patient.id).sort().join(",")}`} connected={{
     userId: user.id,
     userEmail: (user.user_metadata?.display_name as string | undefined) || user.email || "",
     patients,
     evaluations,
     onSignOut,
-    onReload: () => setRevision(v => v + 1),
+    onReload: () => { setPatients(null); setEvaluations([]); setRevision(v => v + 1); },
     onMarkReviewed,
     recordSlot: (profileId) => <CareRecord
       key={profileId}

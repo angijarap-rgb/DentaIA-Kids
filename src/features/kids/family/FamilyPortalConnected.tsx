@@ -215,7 +215,12 @@ export default function FamilyPortalConnected({ client, user, onSignOut }: {
     <Button variant="ghost" onClick={onSignOut}>Cerrar sesión</Button>
   </Card>;
 
-  if (!snapshot || snapshot.profiles.length === 0) return <p role="status">Cargando tu portal familiar…</p>;
+  if (!snapshot) return <p role="status">Cargando tu portal familiar…</p>;
+  if (snapshot.profiles.length === 0) return <Card className={styles.stack}>
+    <Alert tone="error" title="Perfil no disponible">El registro figura como completo, pero no pudimos cargar un perfil de menor autorizado.</Alert>
+    <Button onClick={() => { setRegistrationRevision(v => v + 1); setRevision(v => v + 1); }}>Reintentar comprobación</Button>
+    <Button variant="ghost" onClick={onSignOut}>Cerrar sesión</Button>
+  </Card>;
 
   return <FamilyPreview connected={{
     snapshot,
