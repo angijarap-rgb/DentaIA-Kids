@@ -26,6 +26,8 @@ Object.assign(env, {
   NEXT_IGNORE_INCORRECT_LOCKFILE: "1",
   NEXT_PUBLIC_SUPABASE_URL: fixtures.supabaseUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: fixtures.supabasePublishableKey,
+  NEXT_PUBLIC_KIDS_SUPABASE_URL: fixtures.kidsSupabaseUrl,
+  NEXT_PUBLIC_KIDS_SUPABASE_PUBLISHABLE_KEY: fixtures.kidsSupabasePublishableKey,
   DENTAIA_E2E_NETWORK_GUARD: "1",
   DENTAIA_SMILE_API_URL: "http://127.0.0.1:1/analyze",
   DENTAIA_SMILE_PREVIEW_ENABLED: "false",

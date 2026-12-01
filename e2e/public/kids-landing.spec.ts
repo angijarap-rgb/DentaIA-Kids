@@ -9,9 +9,10 @@ test("landing Kids, navegación y CTA de demostración aisladas", async ({ page 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: /Cuidamos sus sonrisas mientras crecen/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Planes" })).toHaveAttribute("href", "#planes");
-  await page.getByRole("link", { name: "Comenzar gratis" }).first().click();
-  await expect(page).toHaveURL(/\/kids\/demo\?destino=registro-familiar/);
-  await expect(page.getByRole("heading", { name: "Registro familiar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Comenzar gratis" }).first()).toHaveAttribute("href", "/familia?modo=registro");
+  await expect(page.getByRole("link", { name: "Soy odontólogo" }).first()).toHaveAttribute("href", "/profesional/kids");
+  await page.getByRole("link", { name: "Explorar el espacio infantil" }).click();
+  await expect(page).toHaveURL(/\/kids\/demo\?destino=espacio-infantil/);
   expect(external).toEqual([]);
 });
 
@@ -60,6 +61,7 @@ test("alternativa accesible sin WebGL conserva la exploración FDI", async ({ pa
   await page.goto("/");
   const viewer = page.getByRole("region", { name: "Visor dental 3D ilustrativo" });
   await expect(viewer.getByText("Vista 3D no disponible en este dispositivo")).toBeVisible();
+  await expect(viewer.getByRole("img", { name: /Ilustración frontal/ })).toBeVisible();
   await viewer.getByRole("button", { name: "Mixta" }).click();
   await viewer.getByLabel("Pieza FDI").selectOption("11");
   await expect(viewer.getByText(/Pieza 11:/)).toBeVisible();

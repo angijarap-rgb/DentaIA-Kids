@@ -24,6 +24,8 @@
 .prof-sidebar nav button svg,.prof-sidebar nav a svg{width:20px;height:20px;flex-shrink:0}
 .prof-sidebar nav button .kids-badge{margin-left:auto}
 .prof-sidebar-bottom{padding:14px;border-radius:12px;background:#eef4f7;font-size:.75rem;display:grid;gap:8px}.prof-sidebar-bottom p{font-size:.75rem;margin:0}
+.prof-sidebar-email{font-size:.78rem;overflow-wrap:anywhere;color:#1a5f7a}
+.prof-signout-btn{background:none;border:none;padding:0;font-size:.78rem;color:#1a5f7a;cursor:pointer;text-align:left;text-decoration:underline;min-height:32px}
 
 /* Main wrap */
 .prof-main-wrap{min-width:0}.prof-topbar{display:none}.prof-main{width:min(1320px,100%);margin:auto;padding:40px clamp(22px,3vw,52px) 80px}
@@ -259,3 +261,5 @@
 .prof-doc-row-label{flex:1;min-width:0}
 .prof-doc-row-label strong{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prof-doc-row-label small{font-size:.72rem;color:var(--kids-text-secondary)}
+
+.prof-preview.prof-preview-embedded { display: block; min-height: 0; }

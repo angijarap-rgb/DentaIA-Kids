@@ -16,6 +16,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      kids_professional_access: {
+        Row: { profile_id: string; professional_id: string; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      kids_captures: {
+        Row: { id: string; profile_id: string; created_at: string; submitted_at: string | null; reviewed_at: string | null; reviewed_by: string | null; review_note: string | null; storage_consent_at: string | null; storage_consent_by: string | null; storage_consent_version: string | null }
+        Insert: { id: string; profile_id: string }
+        Update: never
+        Relationships: []
+      }
+      kids_tooth_history: {
+        Row: { id: number; profile_id: string; professional_id: string | null; tooth: number; status: "observation" | "reviewed" | "clear"; note: string; created_at: string }
+        Insert: { profile_id: string; tooth: number; status: "observation" | "reviewed" | "clear"; note: string }
+        Update: never
+        Relationships: []
+      }
+      kids_family_profiles: {
+        Row: { id: string; owner_id: string; alias: string; guardian_relationship: string | null; age_group: "0–5 años" | "6–8 años" | "9–12 años" | "13–17 años"; created_at: string }
+        Insert: { alias: string; guardian_relationship?: string | null; age_group: "0–5 años" | "6–8 años" | "9–12 años" | "13–17 años" }
+        Update: never
+        Relationships: []
+      }
+      kids_guardian_profiles: {
+        Row: { owner_id: string; display_name: string; guardian_consent: true; terms_consent: true; guardian_consented_at: string; terms_consented_at: string; consent_version: string; onboarding_completed_at: string | null; created_at: string; updated_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      kids_professional_registrations: {
+        Row: { user_id: string; status: "pending" | "approved" | "rejected"; display_name: string; specialty: string; cop_number: string; institution: string | null; cop_accuracy_consent: true; cop_accuracy_consented_at: string; consent_version: string; submitted_at: string; reviewed_at: string | null; reviewed_by: string | null; rejection_reason: string | null; created_at: string }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       oral_care_routine_plans: {
         Row: { created_at: string; description: string; id: string; plan_key: string; published: boolean; title: string; valid_from: string; valid_until: string | null; version: number }
         Insert: { created_at?: string; description: string; id?: string; plan_key: string; published?: boolean; title: string; valid_from: string; valid_until?: string | null; version: number }
@@ -572,6 +608,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      kids_set_professional_access: { Args: { profile: string; professional: string; enabled: boolean }; Returns: undefined }
+      kids_submit_capture: { Args: { capture: string }; Returns: undefined }
+      kids_submit_capture_with_consent: { Args: { capture: string; storage_consent: boolean }; Returns: undefined }
+      kids_review_capture: { Args: { capture: string; note: string }; Returns: undefined }
+      kids_register_professional: { Args: { p_display_name: string; p_specialty: string; p_cop_number: string; p_cop_accuracy_consent: boolean; p_institution?: string | null }; Returns: undefined }
+      kids_admin_review_professional: { Args: { p_user_id: string; p_approve: boolean; p_rejection_reason?: string | null }; Returns: undefined }
+      kids_professional_registration_status: { Args: Record<string, never>; Returns: { status: "pending" | "approved" | "rejected"; rejection_reason: string | null; submitted_at: string }[] }
+      kids_save_guardian_profile: { Args: { p_display_name: string; p_guardian_consent: boolean; p_terms_consent: boolean; p_consent_version?: string }; Returns: undefined }
+      kids_complete_family_onboarding: { Args: Record<string, never>; Returns: undefined }
+      kids_family_onboarding_status: { Args: Record<string, never>; Returns: { has_guardian_profile: boolean; has_minor_profiles: boolean; onboarding_completed_at: string | null }[] }
+
       access_premium_history: {
         Args: {
           p_action: string;

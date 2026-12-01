@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Alert, Badge, Button, Card, Input, Tabs } from "@/design-system/components";
-import { type ProfSubscriptionPlan, type ProfessionalSnapshot, type ProfView } from "../model";
+import { type ProfSubscriptionPlan, type ProfessionalSnapshot, type ProfView, FREE_PROF_FEATURES, PRO_PROF_FEATURES } from "../model";
 
 type Props = {
   prof: ProfessionalSnapshot["professional"];
@@ -34,31 +34,8 @@ function ProfileTab({ prof }: { prof: ProfessionalSnapshot["professional"] }) {
   );
 }
 
-const PRO_FEATURES: { label: string; status: "active" | "pending" | "unavailable" }[] = [
-  { label: "Pacientes ilimitados", status: "active" },
-  { label: "Revisión de evaluaciones", status: "active" },
-  { label: "Expediente clínico completo", status: "active" },
-  { label: "Odontograma 2D interactivo", status: "active" },
-  { label: "Historial de notas clínicas", status: "active" },
-  { label: "Agenda y gestión de solicitudes", status: "active" },
-  { label: "Visor fotográfico con capas de análisis ML", status: "pending" },
-  { label: "Asistente Denti Clinical (IA)", status: "pending" },
-  { label: "Teleconsulta integrada", status: "pending" },
-  { label: "Exportación PDF del historial clínico", status: "pending" },
-];
-
-const FREE_FEATURES: { label: string; status: "active" | "pending" | "unavailable" }[] = [
-  { label: "Hasta 5 pacientes activos", status: "active" },
-  { label: "Revisión básica de evaluaciones", status: "active" },
-  { label: "Odontograma 2D", status: "active" },
-  { label: "Historial de notas básico", status: "active" },
-  { label: "Agenda y solicitudes", status: "active" },
-  { label: "Pacientes ilimitados", status: "unavailable" },
-  { label: "Visor ML con capas de análisis", status: "unavailable" },
-  { label: "Asistente Denti Clinical", status: "unavailable" },
-  { label: "Teleconsulta integrada", status: "unavailable" },
-  { label: "Exportación PDF del historial", status: "unavailable" },
-];
+const PRO_FEATURES = PRO_PROF_FEATURES;
+const FREE_FEATURES = FREE_PROF_FEATURES;
 
 const ICON: Record<string, string> = { active: "✓", pending: "⏳", unavailable: "—" };
 

@@ -41,14 +41,44 @@ function SectionHead({ eyebrow, title, description, action }: { eyebrow?: string
 function TinyLink({ children, onClick }: { children: React.ReactNode; onClick: () => void }) { return <button type="button" className="family-text-button" onClick={onClick}>{children} <span aria-hidden="true">→</span></button>; }
 function formatDate(value: string) { return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`)); }
 
-export default function FamilyPreview() {
-  const [view, setView] = useState<FamilyView>("panel");
-  const [snapshot, setSnapshot] = useState<FamilySnapshot>(demoFamily);
-  const [profileId, setProfileId] = useState(demoFamily.profiles[0].id);
+export type ConnectedFamilyProps = {
+  snapshot: FamilySnapshot;
+  userEmail: string;
+  onSignOut: () => void;
+  onCreateProfile: (alias: string, ageGroup: string, relationship: string) => Promise<string | null>;
+  onReload: () => void;
+  captureSlot: (profileId: string, ageGroup: string) => React.ReactNode;
+  permissionsSlot: (profileId: string, alias: string) => React.ReactNode;
+  historySlot?: (profileId: string) => React.ReactNode;
+};
+
+export default function FamilyPreview({ connected }: { connected?: ConnectedFamilyProps }) {
+  const initialSnapshot = connected?.snapshot ?? demoFamily;
+  const [view, setView] = useState<FamilyView>(() => {
+    if (connected) {
+      return connected.snapshot.profiles.length === 0 ? "onboarding" : "captura";
+    }
+    return "panel";
+  });
+  const [snapshot, setSnapshot] = useState<FamilySnapshot>(initialSnapshot);
+  const [profileId, setProfileId] = useState(initialSnapshot.profiles[0]?.id ?? "");
   const [notice, setNotice] = useState("");
   const [uiStatus, setUiStatus] = useState<UiStatus>("idle");
   const [showMore, setShowMore] = useState(false);
   const [appointmentProfessionalId, setAppointmentProfessionalId] = useState<string | null>(null);
+
+  // Keep local snapshot in sync when connected.snapshot changes (e.g. after reload)
+  const prevSnapshotRef = useRef(initialSnapshot);
+  useEffect(() => {
+    if (connected && connected.snapshot !== prevSnapshotRef.current) {
+      prevSnapshotRef.current = connected.snapshot;
+      setSnapshot(connected.snapshot);
+      if (!connected.snapshot.profiles.find(p => p.id === profileId)) {
+        setProfileId(connected.snapshot.profiles[0]?.id ?? "");
+      }
+    }
+  }, [connected, connected?.snapshot, profileId]);
+
   const selected = snapshot.profiles.find(item => item.id === profileId) ?? snapshot.profiles[0];
   const isPro = snapshot.subscription.plan === "pro" && snapshot.subscription.mode !== "inactive";
 
@@ -58,8 +88,28 @@ export default function FamilyPreview() {
     return () => window.removeEventListener("hashchange", syncHash);
   }, []);
   function go(next: FamilyView) { setNotice(""); setUiStatus("idle"); setShowMore(false); setView(next); window.location.hash = next; window.scrollTo({ top: 0, behavior: "smooth" }); }
-  function updateProfile(profile: FamilyProfileView) { setSnapshot(old => ({ ...old, profiles: old.profiles.map(item => item.id === profile.id ? profile : item) })); setNotice("Cambios guardados en esta demostración. No se enviaron a ningún servicio."); }
-  function addProfile(profile: FamilyProfileView) { setSnapshot(old => ({ ...old, profiles: [...old.profiles, profile] })); setProfileId(profile.id); go("panel"); setNotice("Perfil de demostración creado en memoria."); }
+  function updateProfile(profile: FamilyProfileView) {
+    if (!connected) {
+      setSnapshot(old => ({ ...old, profiles: old.profiles.map(item => item.id === profile.id ? profile : item) }));
+      setNotice("Cambios guardados en esta demostración. No se enviaron a ningún servicio.");
+    }
+  }
+  function addProfile(profile: FamilyProfileView & { relationship?: string }) {
+    if (connected) {
+      connected.onCreateProfile(profile.alias, profile.ageGroup, profile.relationship ?? "").then(newId => {
+        if (!newId) { setNotice("No se pudo crear el perfil. Inténtalo de nuevo."); return; }
+        setProfileId(newId);
+        connected.onReload();
+        go("captura");
+        setNotice("Perfil guardado.");
+      }).catch(() => setNotice("No se pudo crear el perfil. Inténtalo de nuevo."));
+    } else {
+      setSnapshot(old => ({ ...old, profiles: [...old.profiles, profile] }));
+      setProfileId(profile.id);
+      go("panel");
+      setNotice("Perfil de demostración creado en memoria.");
+    }
+  }
 
   const groups = [
     { label: "Principal",  ids: ["panel", "perfiles", "captura", "historial", "odontograma"] },
@@ -84,13 +134,19 @@ export default function FamilyPreview() {
         </div>
       </nav>
       <div className="family-sidebar-bottom">
-        <strong>Prototipo demostrativo</strong>
-        <p>Datos ficticios. No se guardan fotos ni se generan diagnósticos.</p>
-        <button type="button" onClick={() => go("acceso")}>Ver acceso y onboarding</button>
+        {connected ? <>
+          <strong>Sesión activa</strong>
+          <p>{connected.userEmail}</p>
+          <button type="button" onClick={connected.onSignOut}>Cerrar sesión</button>
+        </> : <>
+          <strong>Prototipo demostrativo</strong>
+          <p>Datos ficticios. No se guardan fotos ni se generan diagnósticos.</p>
+          <button type="button" onClick={() => go("acceso")}>Ver acceso y onboarding</button>
+        </>}
       </div>
     </aside>
     <div className="family-main-wrap">
-      <div className="family-topbar"><Brand isPro={isPro} /><Badge tone="warning">DEMO · DATOS SINTÉTICOS</Badge></div>
+      <div className="family-topbar"><Brand isPro={isPro} />{connected && selected && <span className="family-topbar-profile">{selected.alias}</span>}{connected && <button type="button" className="family-topbar-signout" onClick={connected.onSignOut}>Cerrar sesión</button>}{!connected && <Badge tone="warning">DEMO · DATOS SINTÉTICOS</Badge>}</div>
       <main id="contenido" className="family-main">
         {notice && <div className="family-notice"><Alert tone="success" title="Listo">{notice}</Alert></div>}
         {uiStatus === "loading" && <div role="status" className="family-status"><Skeleton /><Skeleton width="60%" /><p>Cargando vista de demostración…</p><Button onClick={() => setUiStatus("idle")}>Volver</Button></div>}
@@ -98,14 +154,14 @@ export default function FamilyPreview() {
         {uiStatus === "empty" && <EmptyState title="Todavía no hay información" description="Cuando agregues datos de demostración aparecerán aquí." action={<Button onClick={() => setUiStatus("idle")}>Volver al contenido</Button>} />}
         {(uiStatus === "idle" || uiStatus === "success") && <>
           {view === "acceso"      && <AccessScreen go={go} setNotice={setNotice} />}
-          {view === "onboarding"  && <ProfileForm onSave={addProfile} onCancel={() => go("panel")} onboarding />}
+          {view === "onboarding"  && <ProfileForm onSave={addProfile} onCancel={() => go("panel")} onboarding connected={connected ? { onSubmit: (e) => { e.preventDefault(); const d = new FormData(e.currentTarget); const alias = String(d.get("alias") ?? "").trim(); const ageGroup = String(d.get("ageGroup") ?? ""); if ([...alias].length >= 2 && ageGroup) addProfile({ id: `new-${Date.now()}`, alias, ageGroup, relationship: String(d.get("relationship") ?? "") }); }, busy: false } : undefined} />}
           {view === "panel"       && <Dashboard snapshot={snapshot} selected={selected} setProfileId={setProfileId} go={go} />}
-          {view === "perfiles"    && <ProfilesScreen profiles={snapshot.profiles} selectedId={profileId} setProfileId={setProfileId} updateProfile={updateProfile} addProfile={addProfile} go={go} />}
-          {view === "captura"     && <CaptureScreen profile={selected} profiles={snapshot.profiles} selectProfile={setProfileId} go={go} setNotice={setNotice} onCapture={() => { setSnapshot(old => ({ ...old, captures: [{ id: `demo-${Date.now()}`, profileId: selected.id, date: new Date().toISOString().slice(0, 10), status: "pending", views: ["front", "right", "left"] }, ...old.captures] })); }} />}
-          {view === "historial"   && <HistoryScreen snapshot={snapshot} selected={selected} go={go} />}
+          {view === "perfiles"    && <ProfilesScreen profiles={snapshot.profiles} selectedId={profileId} setProfileId={setProfileId} updateProfile={updateProfile} addProfile={addProfile} go={go} readOnly={Boolean(connected)} />}
+          {view === "captura"     && (connected ? (selected ? connected.captureSlot(selected.id, selected.ageGroup) : <p role="status">Preparando tu espacio…</p>) : <CaptureScreen profile={selected} profiles={snapshot.profiles} selectProfile={setProfileId} go={go} setNotice={setNotice} onCapture={() => { setSnapshot(old => ({ ...old, captures: [{ id: `demo-${Date.now()}`, profileId: selected!.id, date: new Date().toISOString().slice(0, 10), status: "pending", views: ["front", "right", "left"] }, ...old.captures] })); }} />)}
+          {view === "historial"   && (connected?.historySlot && selected ? connected.historySlot(selected.id) : <HistoryScreen snapshot={snapshot} selected={selected} go={go} />)}
           {view === "resultado"   && <ResultScreen snapshot={snapshot} selected={selected} go={go} />}
           {view === "odontograma" && <OdontogramScreen snapshot={snapshot} selected={selected} go={go} />}
-          {view === "permisos"    && <PermissionsScreen snapshot={snapshot} selected={selected} onChange={(id, active) => { setSnapshot(old => ({ ...old, access: old.access.map(item => item.id === id ? { ...item, active } : item) })); setNotice(active ? "Permiso de ejemplo activado en memoria." : "Permiso de ejemplo revocado en memoria."); }} />}
+          {view === "permisos"    && (connected && selected ? connected.permissionsSlot(selected.id, selected.alias) : <PermissionsScreen snapshot={snapshot} selected={selected} onChange={(id, active) => { setSnapshot(old => ({ ...old, access: old.access.map(item => item.id === id ? { ...item, active } : item) })); setNotice(active ? "Permiso de ejemplo activado en memoria." : "Permiso de ejemplo revocado en memoria."); }} />)}
           {view === "directorio"  && <GeoDirectoryScreen snapshot={snapshot} setNotice={setNotice} onAppointment={id => { setAppointmentProfessionalId(id); go("citas"); }} />}
           {view === "citas"       && <AppointmentsScreen snapshot={snapshot} selected={selected} setSnapshot={setSnapshot} go={go} preferredProfessionalId={appointmentProfessionalId} clearPreferred={() => setAppointmentProfessionalId(null)} />}
           {view === "plan"        && <PlanScreen snapshot={snapshot} />}
@@ -147,12 +203,18 @@ function AccessScreen({ go, setNotice }: { go: (view: FamilyView) => void; setNo
 }
 
 /* ── ProfileForm ── */
-function ProfileForm({ initial, onSave, onCancel, onboarding = false }: { initial?: FamilyProfileView; onSave: (profile: FamilyProfileView) => void; onCancel: () => void; onboarding?: boolean }) {
+export function ProfileForm({ initial, onSave, onCancel, onboarding = false, connected }: {
+  initial?: FamilyProfileView;
+  onSave?: (profile: FamilyProfileView) => void;
+  onCancel?: () => void;
+  onboarding?: boolean;
+  connected?: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean };
+}) {
   const [error, setError] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const data = new FormData(event.currentTarget); const alias = String(data.get("alias") ?? "").trim(); const birthDate = String(data.get("birthDate") ?? ""); const notes = String(data.get("notes") ?? "").trim(); const ageGroup = String(data.get("ageGroup") ?? ""); if ([...alias].length < 2 || [...alias].length > 40 || !ageGroup) { setError("El apodo debe tener entre 2 y 40 caracteres y debes elegir un rango de edad."); return; } if (birthDate && new Date(birthDate) > new Date()) { setError("La fecha de nacimiento no puede ser futura."); return; } onSave({ id: initial?.id ?? `demo-${Date.now()}`, alias, ageGroup, birthDate, notes }); }
-  return <section className={onboarding ? "family-auth-form family-onboarding" : "family-profile-form"}><span className="family-eyebrow">{onboarding ? "PASO 2 DE 2" : initial ? "EDITAR PERFIL" : "NUEVO PERFIL"}</span><h1>{onboarding ? "Registra a tu hijo o hija" : initial ? `Editar perfil de ${initial.alias}` : "Agregar perfil infantil"}</h1><p>Usa datos ficticios en esta demostración. La fecha y las observaciones requieren un contrato nuevo antes de persistirse.</p>
-    <form onSubmit={submit} className="family-stack"><Input label="Nombre o apodo" name="alias" defaultValue={initial?.alias} required minLength={2} maxLength={40} hint="Puede ser solo el nombre de pila." /><Input label="Fecha de nacimiento" name="birthDate" type="date" defaultValue={initial?.birthDate} max={new Date().toISOString().slice(0, 10)} /><Select label="Rango de edad" name="ageGroup" defaultValue={initial?.ageGroup ?? ""} required><option value="" disabled>Selecciona un rango</option>{["0–5 años", "6–8 años", "9–12 años", "13–17 años"].map(group => <option key={group}>{group}</option>)}</Select><Textarea label="Observaciones (opcional)" name="notes" defaultValue={initial?.notes} maxLength={300} hint="Solo como demostración; no introduzcas información clínica real." />
-      <Alert title="Tú controlas el acceso">Ningún profesional verá este perfil hasta que tú lo autorices.</Alert>{error && <Alert tone="error" title="Revisa el perfil">{error}</Alert>}<div className="family-actions"><Button type="button" variant="secondary" onClick={onCancel}>Atrás</Button><Button type="submit">Guardar y continuar →</Button></div></form></section>;
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const data = new FormData(event.currentTarget); const alias = String(data.get("alias") ?? "").trim(); const birthDate = String(data.get("birthDate") ?? ""); const notes = String(data.get("notes") ?? "").trim(); const ageGroup = String(data.get("ageGroup") ?? ""); if ([...alias].length < 2 || [...alias].length > 40 || !ageGroup) { setError("El apodo debe tener entre 2 y 40 caracteres y debes elegir un rango de edad."); return; } if (birthDate && new Date(birthDate) > new Date()) { setError("La fecha de nacimiento no puede ser futura."); return; } onSave?.({ id: initial?.id ?? `demo-${Date.now()}`, alias, ageGroup, birthDate, notes }); }
+  return <section className={onboarding ? "family-auth-form family-onboarding" : "family-profile-form"}><span className="family-eyebrow">{onboarding ? "PASO 2 DE 2" : initial ? "EDITAR PERFIL" : "NUEVO PERFIL"}</span><h1>{onboarding ? "Registra a tu hijo o hija" : initial ? `Editar perfil de ${initial.alias}` : "Agregar perfil infantil"}</h1><p>{connected ? "Usa datos sintéticos. Se guardarán el alias, rango de edad y parentesco." : "Usa datos ficticios en esta demostración. La fecha y las observaciones requieren un contrato nuevo antes de persistirse."}</p>
+    <form onSubmit={connected?.onSubmit ?? submit} className="family-stack"><Input label={connected ? "Alias del perfil" : "Nombre o apodo"} name="alias" defaultValue={initial?.alias} required minLength={2} maxLength={40} hint="Puede ser solo el nombre de pila." />{!connected && <Input label="Fecha de nacimiento" name="birthDate" type="date" defaultValue={initial?.birthDate} max={new Date().toISOString().slice(0, 10)} />}<Select label="Rango de edad" name="ageGroup" defaultValue={initial?.ageGroup ?? ""} required><option value="" disabled>Selecciona un rango</option>{["0–5 años", "6–8 años", "9–12 años", "13–17 años"].map(group => <option key={group}>{group}</option>)}</Select>{connected && <Select label="Parentesco" name="relationship" required defaultValue=""><option value="" disabled>Selecciona tu parentesco</option><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor legal</option></Select>}{!connected && <Textarea label="Observaciones (opcional)" name="notes" defaultValue={initial?.notes} maxLength={300} hint="Solo como demostración; no introduzcas información clínica real." />}
+      <Alert title="Tú controlas el acceso">Ningún profesional verá este perfil hasta que tú lo autorices.</Alert>{error && <Alert tone="error" title="Revisa el perfil">{error}</Alert>}<div className="family-actions">{onCancel && <Button type="button" variant="secondary" onClick={onCancel}>Atrás</Button>}<Button type="submit" loading={connected?.busy}>{connected ? "Agregar perfil" : "Guardar y continuar →"}</Button></div></form></section>;
 }
 
 /* ── Dashboard ── */
@@ -169,13 +231,13 @@ function Dashboard({ snapshot, selected, setProfileId, go }: { snapshot: FamilyS
 }
 
 /* ── ProfilesScreen ── */
-function ProfilesScreen({ profiles, selectedId, setProfileId, updateProfile, addProfile, go }: { profiles: FamilyProfileView[]; selectedId: string; setProfileId: (id: string) => void; updateProfile: (profile: FamilyProfileView) => void; addProfile: (profile: FamilyProfileView) => void; go: (view: FamilyView) => void }) {
+function ProfilesScreen({ profiles, selectedId, setProfileId, updateProfile, addProfile, go, readOnly }: { profiles: FamilyProfileView[]; selectedId: string; setProfileId: (id: string) => void; updateProfile: (profile: FamilyProfileView) => void; addProfile: (profile: FamilyProfileView) => void; go: (view: FamilyView) => void; readOnly?: boolean }) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const current = profiles.find(item => item.id === editing);
   if (editing) return <ProfileForm key={editing} initial={current} onSave={profile => { if (editing === "new") addProfile(profile); else updateProfile(profile); setEditing(null); }} onCancel={() => setEditing(null)} />;
-  return <><SectionHead eyebrow="PERFILES INFANTILES" title="Cada sonrisa tiene su espacio" description="Elige un perfil para consultar sus evaluaciones, odontograma y permisos." action={<Button onClick={() => setEditing("new")}>Agregar perfil ＋</Button>} />
-    <div className="family-profile-grid">{profiles.map(item => <Card key={item.id} className={item.id === selectedId ? "family-profile-card selected" : "family-profile-card"}><Avatar name={item.alias} size="lg" /><Badge>{item.ageGroup}</Badge><h2>{item.alias}</h2><p>{item.birthDate ? `Nacimiento: ${formatDate(item.birthDate)}` : "Sin fecha registrada"}</p><div className="family-actions"><Button variant={item.id === selectedId ? "primary" : "secondary"} onClick={() => { setProfileId(item.id); go("panel"); }}>{item.id === selectedId ? "Perfil activo" : "Seleccionar"}</Button><Button variant="ghost" onClick={() => setEditing(item.id)}>Editar</Button></div></Card>)}</div>
-    <Alert title="Datos mínimos">El contrato actual del PR #3 almacena alias y rango de edad. Fecha y observaciones se muestran solo en esta demo.</Alert></>;
+  return <><SectionHead eyebrow="PERFILES INFANTILES" title="Cada sonrisa tiene su espacio" description="Elige un perfil para consultar sus evaluaciones, odontograma y permisos." action={<Button onClick={() => readOnly ? go("onboarding") : setEditing("new")}>Agregar perfil ＋</Button>} />
+    <div className="family-profile-grid">{profiles.map(item => <Card key={item.id} className={item.id === selectedId ? "family-profile-card selected" : "family-profile-card"}><Avatar name={item.alias} size="lg" /><Badge>{item.ageGroup}</Badge><h2>{item.alias}</h2><p>{item.birthDate ? `Nacimiento: ${formatDate(item.birthDate)}` : "Sin fecha registrada"}</p><div className="family-actions"><Button variant={item.id === selectedId ? "primary" : "secondary"} onClick={() => { setProfileId(item.id); go("panel"); }}>{item.id === selectedId ? "Perfil activo" : "Seleccionar"}</Button>{!readOnly && <Button variant="ghost" onClick={() => setEditing(item.id)}>Editar</Button>}</div></Card>)}</div>
+    {readOnly ? <Alert title="Perfiles registrados">Los perfiles se guardaron con alias y rango de edad. Puedes agregar otro menor con el botón Agregar perfil.</Alert> : <Alert title="Datos mínimos">El contrato actual del PR #3 almacena alias y rango de edad. Fecha y observaciones se muestran solo en esta demo.</Alert>}</>;
 }
 
 /* ── CaptureScreen ── */
@@ -224,19 +286,31 @@ function OdontogramScreen({ snapshot, selected, go }: { snapshot: FamilySnapshot
   return <><SectionHead eyebrow="ODONTOGRAMA" title={`Odontograma de ${selected.alias}`} description="Toca una pieza para explorar su historial. La forma dental es ilustrativa." action={<Button variant="secondary" onClick={() => go("historial")}>Ver evaluaciones</Button>} />
     <div className="family-segments" role="group" aria-label="Vista de odontograma"><button type="button" aria-pressed={mode === "2d"} onClick={() => setMode("2d")}>2D</button><button type="button" aria-pressed={mode === "3d"} onClick={() => setMode("3d")}>3D ilustrativo</button></div>
     <div className="family-two-col family-odontogram-grid"><Card className="family-dental-card"><div className="family-actions family-dental-controls"><Select label="Dentición" value={dentition} onChange={event => { const next = event.target.value as Dentition; setDentition(next); setSelectedTooth(DENTITIONS[next].upper[0]); }}>{Object.keys(DENTITIONS).map(option => <option key={option}>{option}</option>)}</Select><Badge>{DENTITIONS[dentition].description}</Badge></div>
-      {mode === "2d" ? <div className="family-arches" role="group" aria-label="Piezas dentales"><h3>Arcada superior</h3><div className="family-tooth-row">{DENTITIONS[dentition].upper.map(piece => <button key={piece} type="button" aria-pressed={selectedTooth === piece} aria-label={`Pieza ${piece}, ${toothName(piece)}`} onClick={() => setSelectedTooth(piece)}><span aria-hidden="true">♢</span>{piece}</button>)}</div><div className="family-arch-gap" /><div className="family-tooth-row">{DENTITIONS[dentition].lower.map(piece => <button key={piece} type="button" aria-pressed={selectedTooth === piece} aria-label={`Pieza ${piece}, ${toothName(piece)}`} onClick={() => setSelectedTooth(piece)}><span aria-hidden="true">♢</span>{piece}</button>)}</div><h3>Arcada inferior</h3></div> : <div className="family-3d"><DentalViewer /><p>Modelo representativo: no corresponde a la boca de {selected.alias}. La selección de pieza del visor se conectará después de integrar el PR #3.</p></div>}
+      {mode === "2d" ? <div className="family-arches" role="group" aria-label="Piezas dentales"><h3>Arcada superior</h3><div className="family-tooth-row">{DENTITIONS[dentition].upper.map(piece => <button key={piece} type="button" aria-pressed={selectedTooth === piece} aria-label={`Pieza ${piece}: ${toothName(piece)}`} onClick={() => setSelectedTooth(piece)}><span aria-hidden="true">♢</span>{piece}</button>)}</div><div className="family-arch-gap" /><div className="family-tooth-row">{DENTITIONS[dentition].lower.map(piece => <button key={piece} type="button" aria-pressed={selectedTooth === piece} aria-label={`Pieza ${piece}: ${toothName(piece)}`} onClick={() => setSelectedTooth(piece)}><span aria-hidden="true">♢</span>{piece}</button>)}</div><h3>Arcada inferior</h3></div> : <div className="family-3d"><DentalViewer /><p>Modelo representativo: no corresponde a la boca de {selected.alias}. La selección de pieza del visor se conectará después de integrar el PR #3.</p></div>}
       </Card><Card className="family-stack"><span className="family-eyebrow">PIEZA SELECCIONADA</span><h2>Pieza {selectedTooth}</h2><p>{toothName(selectedTooth)}</p><Badge tone={entries.length ? "info" : "success"}>{entries.length ? "Con registro de ejemplo" : "Sin registros"}</Badge><h3>Historial de la pieza</h3>{entries.length ? <ol className="family-timeline">{entries.map(item => <li key={`${item.tooth}-${item.date}`}><strong>{item.status}</strong><span>{formatDate(item.date)} · {item.author}</span><p>{item.note}</p></li>)}</ol> : <p>No hay observaciones para esta pieza en la demostración.</p>}<Alert title="Representación ilustrativa">El odontograma muestra registros disponibles; no es una imagen ni una evaluación clínica.</Alert></Card></div>
   </>;
 }
 
 /* ── Permissions ── */
+export function PermissionsLayout({ alias, access, form }: {
+  alias: string;
+  access: React.ReactNode;
+  form: React.ReactNode;
+}) {
+  return <>
+    <SectionHead eyebrow="PRIVACIDAD" title={`Acceso a la información de ${alias}`}
+      description="Decide qué profesional puede consultar el historial y revoca el permiso cuando quieras." />
+    <div className="family-two-col">
+      <Card className="family-stack"><h2>Profesionales con acceso</h2>{access}</Card>
+      <Card className="family-stack"><h2>Compartir con un profesional</h2>{form}</Card>
+    </div>
+  </>;
+}
+
 function PermissionsScreen({ snapshot, selected, onChange }: { snapshot: FamilySnapshot; selected: FamilyProfileView; onChange: (id: string, active: boolean) => void }) {
   const [confirmed, setConfirmed] = useState(false); const [code, setCode] = useState(""); const [error, setError] = useState(""); const [localAccess, setLocalAccess] = useState<string[]>([]);
   function grant(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!confirmed || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(code)) { setError("Confirma el permiso e ingresa un UUID profesional válido."); return; } setLocalAccess(old => [...old, code]); setCode(""); setConfirmed(false); setError(""); }
-  return <><SectionHead eyebrow="PRIVACIDAD" title={`Acceso a la información de ${selected.alias}`} description="Decide qué profesional puede consultar el historial y revoca el permiso cuando quieras." />
-    <div className="family-two-col"><Card className="family-stack"><h2>Profesionales con acceso</h2>{snapshot.access.filter(item => item.active).length === 0 && localAccess.length === 0 ? <p>No has compartido este perfil.</p> : <div className="family-list">{snapshot.access.filter(item => item.active).map(item => <div key={item.id} className="family-access-row"><Avatar name={item.name} /><div><strong>{item.name}</strong><p>{item.specialty}</p></div><Button variant="secondary" onClick={() => onChange(item.id, false)}>Revocar acceso</Button></div>)}{localAccess.map(item => <div key={item} className="family-access-row"><Avatar name="Profesional" /><div><strong>Código de demostración</strong><p>{item}</p></div><Button variant="secondary" onClick={() => setLocalAccess(old => old.filter(code => code !== item))}>Revocar acceso</Button></div>)}</div>}<Alert title="Control familiar">En el servicio Kids, el permiso se aplica solo a este perfil. Revocar impide nuevas lecturas autorizadas.</Alert></Card>
-    <Card className="family-stack"><h2>Compartir con un profesional</h2><p>Solicita el código al odontólogo. Esta demostración solo valida su formato; no concede acceso real.</p><form onSubmit={grant} className="family-stack"><Input label="Código profesional (UUID)" value={code} onChange={event => setCode(event.target.value)} required maxLength={36} autoComplete="off" /><Checkbox label={`Autorizo el acceso al perfil de ${selected.alias} y sus evaluaciones.`} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />{error && <Alert tone="error" title="Revisa el permiso">{error}</Alert>}<Button type="submit" disabled={!confirmed}>Compartir perfil</Button></form></Card></div>
-  </>;
+  return <PermissionsLayout alias={selected.alias} access={<>{snapshot.access.filter(item => item.active).length === 0 && localAccess.length === 0 ? <p>No has compartido este perfil.</p> : <div className="family-list">{snapshot.access.filter(item => item.active).map(item => <div key={item.id} className="family-access-row"><Avatar name={item.name} /><div><strong>{item.name}</strong><p>{item.specialty}</p></div><Button variant="secondary" onClick={() => onChange(item.id, false)}>Revocar acceso</Button></div>)}{localAccess.map(item => <div key={item} className="family-access-row"><Avatar name="Profesional" /><div><strong>Código de demostración</strong><p>{item}</p></div><Button variant="secondary" onClick={() => setLocalAccess(old => old.filter(code => code !== item))}>Revocar acceso</Button></div>)}</div>}<Alert title="Control familiar">En el servicio Kids, el permiso se aplica solo a este perfil. Revocar impide nuevas lecturas autorizadas.</Alert></>} form={<><p>Solicita el código al odontólogo. Esta demostración solo valida su formato; no concede acceso real.</p><form onSubmit={grant} className="family-stack"><Input label="Código profesional (UUID)" value={code} onChange={event => setCode(event.target.value)} required maxLength={36} autoComplete="off" /><Checkbox label={`Autorizo el acceso al perfil de ${selected.alias} y sus evaluaciones.`} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />{error && <Alert tone="error" title="Revisa el permiso">{error}</Alert>}<Button type="submit" disabled={!confirmed}>Compartir perfil</Button></form></>} />;
 }
 
 /* ── Account (Mi cuenta) ── */
@@ -519,10 +593,76 @@ function AppointmentForm({ profiles, directory, selectedProfileId, preferredProf
   </section>;
 }
 
+/* ── Plan Comparison ── */
+const COMPARE_ROWS = [
+  { label: "Perfiles infantiles", family_free: "Hasta 2", family_pro: "Hasta 5", prof_free: "—", prof_pro: "—" },
+  { label: "Captura fotográfica guiada", family_free: "✓", family_pro: "✓", prof_free: "—", prof_pro: "—" },
+  { label: "Historial de evaluaciones", family_free: "✓", family_pro: "✓", prof_free: "—", prof_pro: "—" },
+  { label: "Odontograma 2D", family_free: "Ilustrativo", family_pro: "Interactivo", prof_free: "✓", prof_pro: "✓" },
+  { label: "Control de acceso profesional", family_free: "✓", family_pro: "✓", prof_free: "—", prof_pro: "—" },
+  { label: "Expediente clínico completo", family_free: "—", family_pro: "—", prof_free: "Básico", prof_pro: "✓" },
+  { label: "Análisis ML automático", family_free: "—", family_pro: "⏳", prof_free: "—", prof_pro: "⏳" },
+  { label: "Teleconsultas integradas", family_free: "—", family_pro: "⏳", prof_free: "—", prof_pro: "⏳" },
+  { label: "Asistente Denti (IA)", family_free: "—", family_pro: "⏳", prof_free: "—", prof_pro: "⏳" },
+  { label: "Exportación de historial", family_free: "—", family_pro: "⏳", prof_free: "—", prof_pro: "⏳" },
+  { label: "Pacientes/familias", family_free: "1 familia", family_pro: "1 familia", prof_free: "5 pac.", prof_pro: "Ilimitados" },
+];
+
+function PlanComparisonTable() {
+  return (
+    <div className="plan-compare-wrap">
+      <Alert tone="warning" title="Preview académico — Tabla orientativa">
+        Los precios, límites y funcionalidades definitivos se comunicarán al lanzamiento. Esta tabla no constituye oferta comercial.
+      </Alert>
+      <div className="plan-compare-scroll">
+        <table className="plan-compare-table" aria-label="Comparación de planes DentaIA Kids">
+          <thead>
+            <tr>
+              <th scope="col">Funcionalidad</th>
+              <th scope="col" className="plan-col-family">Familia Free</th>
+              <th scope="col" className="plan-col-family-pro">Familia Pro</th>
+              <th scope="col" className="plan-col-prof">Prof. Free</th>
+              <th scope="col" className="plan-col-prof-pro">Prof. Pro</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARE_ROWS.map(row => (
+              <tr key={row.label}>
+                <td>{row.label}</td>
+                <td className={row.family_free === "—" ? "plan-cell-no" : "plan-cell-yes"}>{row.family_free}</td>
+                <td className={row.family_pro === "—" ? "plan-cell-no" : "plan-cell-yes"}>{row.family_pro}</td>
+                <td className={row.prof_free === "—" ? "plan-cell-no" : "plan-cell-yes"}>{row.prof_free}</td>
+                <td className={row.prof_pro === "—" ? "plan-cell-no" : "plan-cell-yes"}>{row.prof_pro}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p style={{ fontSize: ".76rem", color: "var(--kids-text-secondary)", margin: "8px 0 0" }}>
+        ✓ disponible · ⏳ pendiente de integración · — no aplica a este rol
+      </p>
+    </div>
+  );
+}
+
 /* ── Plan ── */
 function PlanScreen({ snapshot }: { snapshot: FamilySnapshot }) {
   const [view, setView] = useState<KidsPlan>(snapshot.subscription.plan);
+  const [showComparison, setShowComparison] = useState(false);
   const ICON: Record<string, string> = { active: "✓", pending: "⏳", unavailable: "—" };
+
+  if (showComparison) {
+    return (
+      <div className="family-stack" style={{ marginTop: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <span className="family-eyebrow">COMPARACIÓN DE PLANES</span>
+          <Button variant="ghost" onClick={() => setShowComparison(false)}>← Volver a mi plan</Button>
+        </div>
+        <PlanComparisonTable />
+      </div>
+    );
+  }
+
   if (view === "pro") {
     return <div className="family-stack" style={{ marginTop: 12 }}>
       <Alert tone="warning" title="Preview académico — Sin cobros activos">Los precios y condiciones definitivos se comunicarán al lanzamiento. No se realizan cobros.</Alert>
@@ -542,7 +682,7 @@ function PlanScreen({ snapshot }: { snapshot: FamilySnapshot }) {
           <Alert title="Cobertura de menores">Los perfiles infantiles no contratan planes. La cobertura Pro se aplica a toda la familia bajo el tutor registrado.</Alert>
         </div>
       </div>
-      <Card className="family-muted-card"><span style={{ display: "block", fontSize: ".7rem", letterSpacing: ".12em", color: "var(--kids-text-secondary)", fontWeight: 800, textTransform: "uppercase", marginBottom: 8 }}>HERRAMIENTAS DE DESARROLLO</span><div className="family-actions"><Button onClick={() => setView("free")}>Ver experiencia Free →</Button></div></Card>
+      <Card className="family-muted-card"><span style={{ display: "block", fontSize: ".7rem", letterSpacing: ".12em", color: "var(--kids-text-secondary)", fontWeight: 800, textTransform: "uppercase", marginBottom: 8 }}>HERRAMIENTAS DE DESARROLLO</span><div className="family-actions"><Button onClick={() => setView("free")}>Ver experiencia Free →</Button><Button variant="ghost" onClick={() => setShowComparison(true)}>Comparar todos los planes →</Button></div></Card>
     </div>;
   }
   return <div className="family-stack" style={{ marginTop: 12 }}>
@@ -551,7 +691,7 @@ function PlanScreen({ snapshot }: { snapshot: FamilySnapshot }) {
       <ul className="family-plan-feature-list" style={{ marginTop: 14 }}>{FREE_FAMILY_FEATURES.map(f => <li key={f.label} className={`family-plan-feature ${f.status}`}><span className="family-plan-feature-icon">{ICON[f.status]}</span>{f.label}</li>)}</ul>
       <div style={{ marginTop: 12 }}><Button variant="secondary" disabled>Actualizar a Pro (próximamente)</Button></div>
     </Card>
-    <Card className="family-muted-card"><div className="family-actions"><Button onClick={() => setView("pro")}>Ver experiencia Pro →</Button></div></Card>
+    <Card className="family-muted-card"><div className="family-actions"><Button onClick={() => setView("pro")}>Ver experiencia Pro →</Button><Button variant="ghost" onClick={() => setShowComparison(true)}>Comparar todos los planes →</Button></div></Card>
   </div>;
 }
 

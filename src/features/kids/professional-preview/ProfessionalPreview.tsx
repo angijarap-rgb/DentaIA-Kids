@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, Avatar, Badge, Button, Card, Checkbox, EmptyState, Input, Select, Skeleton, Tabs, Textarea } from "@/design-system/components";
 import { DENTITIONS, toothName, type Dentition } from "@/features/kids/dental-model";
 import {
@@ -76,16 +76,66 @@ function TinyLink({ children, onClick }: { children: React.ReactNode; onClick: (
   return <button type="button" className="prof-text-button" onClick={onClick}>{children} <span aria-hidden="true">→</span></button>;
 }
 
-export default function ProfessionalPreview() {
+export type ConnectedProfessionalProps = {
+  userId: string;
+  userEmail: string;
+  patients: PatientRecord[];
+  evaluations: EvaluationItem[];
+  onSignOut: () => void;
+  onReload: () => void;
+  onMarkReviewed?: (captureId: string, note: string) => Promise<void>;
+  recordSlot?: (profileId: string) => React.ReactNode;
+};
+
+export default function ProfessionalPreview({ connected }: { connected?: ConnectedProfessionalProps }) {
   const [view, setView] = useState<ProfView>("dashboard");
-  const [snapshot, setSnapshot] = useState<ProfessionalSnapshot>(demoProf);
-  const [patientId, setPatientId] = useState(demoProf.patients[0].id);
-  const [evalId, setEvalId] = useState(demoProf.evaluations[0].id);
+  const [snapshot, setSnapshot] = useState<ProfessionalSnapshot>(() => {
+    if (!connected) return demoProf;
+    return {
+      ...demoProf,
+      professional: {
+        ...demoProf.professional,
+        id: connected.userId,
+        name: connected.userEmail.split("@")[0],
+        copNumber: "",
+        verificationStatus: "verified" as const,
+      },
+      patients: connected.patients,
+      evaluations: connected.evaluations,
+      notes: [],
+      appointments: [],
+    };
+  });
+  const [patientId, setPatientId] = useState(snapshot.patients[0]?.id ?? "");
+  const [evalId, setEvalId] = useState(snapshot.evaluations[0]?.id ?? "");
   const [notice, setNotice] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
   const [showMobileMore, setShowMobileMore] = useState(false);
+
+  // Auto-navigate on first mount when connected
+  const mountedProf = useRef(false);
+  useEffect(() => {
+    if (!connected || mountedProf.current) return;
+    mountedProf.current = true;
+    if (connected.patients.length === 0) setView("pacientes");
+
+  }, []);
+
+  // Sync when connected data changes
+  const prevConnectedRef = useRef(connected);
+  useEffect(() => {
+    if (connected && connected !== prevConnectedRef.current) {
+      prevConnectedRef.current = connected;
+      setSnapshot(old => ({
+        ...old,
+        patients: connected.patients,
+        evaluations: connected.evaluations,
+      }));
+      if (connected.patients.length === 0) setView("pacientes");
+    }
+  }, [connected]);
 
   const selectedPatient = snapshot.patients.find(p => p.id === patientId) ?? snapshot.patients[0];
   const selectedEval = snapshot.evaluations.find(e => e.id === evalId) ?? snapshot.evaluations[0];
@@ -93,15 +143,21 @@ export default function ProfessionalPreview() {
 
   useEffect(() => {
     function syncHash() {
+      if (connected && connected.patients.length === 0) { setView("pacientes"); return; }
       const target = window.location.hash.slice(1);
       if (validViews.includes(target as ProfView)) setView(target as ProfView);
     }
     syncHash();
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
-  }, []);
+  }, [connected]);
 
   function go(next: ProfView, pId?: string, eId?: string) {
+    if (connected && connected.patients.length === 0 && ["expediente", "evaluaciones", "revision", "odontograma", "historial"].includes(next)) {
+      setView("pacientes");
+      window.location.hash = "pacientes";
+      return;
+    }
     setNotice(""); setIsLoading(false); setIsError(false); setIsEmpty(false); setShowMobileMore(false);
     if (pId) setPatientId(pId);
     if (eId) setEvalId(eId);
@@ -111,13 +167,22 @@ export default function ProfessionalPreview() {
   }
 
   function markReviewed(id: string, notes: Omit<ClinicalNoteEntry, "id" | "date" | "author">[]) {
-    setSnapshot(old => ({
-      ...old,
-      evaluations: old.evaluations.map(e => e.id === id ? { ...e, status: "reviewed" as const, note: "Revisión registrada." } : e),
-      notes: [...old.notes, ...notes.map((n, i) => ({ ...n, id: `demo-note-${Date.now()}-${i}`, date: new Date().toISOString().slice(0, 10), author: old.professional.name }))],
-    }));
-    setNotice("Revisión guardada en memoria. Esta demostración no envía datos al servicio.");
-    go("expediente");
+    if (connected?.onMarkReviewed) {
+      const noteText = notes.map(n => n.note).filter(Boolean).join("; ");
+      void connected.onMarkReviewed(id, noteText).then(() => {
+        connected.onReload();
+        setNotice("Revisión guardada.");
+        go("expediente");
+      }).catch(() => setNotice("No se pudo guardar la revisión. Inténtalo de nuevo."));
+    } else {
+      setSnapshot(old => ({
+        ...old,
+        evaluations: old.evaluations.map(e => e.id === id ? { ...e, status: "reviewed" as const, note: "Revisión registrada." } : e),
+        notes: [...old.notes, ...notes.map((n, i) => ({ ...n, id: `demo-note-${Date.now()}-${i}`, date: new Date().toISOString().slice(0, 10), author: old.professional.name }))],
+      }));
+      setNotice("Revisión guardada en memoria. Esta demostración no envía datos al servicio.");
+      go("expediente");
+    }
   }
 
   function requestCorrection(id: string, reason: string) {
@@ -163,15 +228,21 @@ export default function ProfessionalPreview() {
           </ul>
         </nav>
         <div className="prof-sidebar-bottom">
-          <Badge tone="warning">DEMO · DATOS SINTÉTICOS</Badge>
-          <p>No se guardan ni envían datos clínicos. Revisión profesional obligatoria.</p>
+          {connected ? <>
+            <strong className="prof-sidebar-email">{connected.userEmail}</strong>
+            <button type="button" className="prof-reload-btn" onClick={connected.onReload}>Actualizar accesos</button>
+            <button type="button" className="prof-signout-btn" onClick={connected.onSignOut}>Cerrar sesión</button>
+          </> : <>
+            <Badge tone="warning">DEMO · DATOS SINTÉTICOS</Badge>
+            <p>No se guardan ni envían datos clínicos. Revisión profesional obligatoria.</p>
+          </>}
         </div>
       </aside>
 
       <div className="prof-main-wrap">
         <div className="prof-topbar">
           <Brand isPro={isPro} />
-          <Badge tone="warning">DEMO</Badge>
+          {!connected && <Badge tone="warning">DEMO</Badge>}
         </div>
         <main id="contenido" className="prof-main">
           {notice && <div className="prof-notice"><Alert tone="success" title="Listo">{notice}</Alert></div>}
@@ -184,7 +255,7 @@ export default function ProfessionalPreview() {
               {view === "verificacion" && <VerificationScreen prof={snapshot.professional} go={go} />}
               {view === "dashboard" && <DashboardScreen snapshot={snapshot} go={go} />}
               {view === "pacientes" && <PatientsScreen patients={snapshot.patients} selectedId={patientId} go={go} />}
-              {view === "expediente" && <RecordScreen patient={selectedPatient} snapshot={snapshot} go={go} />}
+              {view === "expediente" && (connected?.recordSlot && selectedPatient ? connected.recordSlot(selectedPatient.id) : <RecordScreen patient={selectedPatient} snapshot={snapshot} go={go} />)}
               {view === "evaluaciones" && <EvaluationsScreen evaluations={snapshot.evaluations} go={go} setEvalId={setEvalId} />}
               {view === "revision" && (
                 selectedEval.status === "pending"
@@ -383,12 +454,20 @@ function DashboardScreen({ snapshot, go }: { snapshot: ProfessionalSnapshot; go:
 }
 
 /* ── Pacientes ── */
-function PatientsScreen({ patients, selectedId, go }: { patients: PatientRecord[]; selectedId: string; go: (v: ProfView, pId?: string) => void }) {
+type PatientCard = Pick<PatientRecord, "id" | "alias" | "ageGroup"> &
+  Partial<Pick<PatientRecord, "dentition" | "sharedBy" | "lastCaptureDate" | "pendingReviews">>;
+
+export function PatientsScreen({ patients, selectedId, go, connected = false }: {
+  patients: PatientCard[];
+  selectedId: string;
+  go: (v: ProfView, pId?: string) => void;
+  connected?: boolean;
+}) {
   return (
     <>
       <SectionHead eyebrow="PACIENTES AUTORIZADOS" title="Pacientes que te han compartido su perfil" description="Solo ves a los pacientes cuyos tutores te han otorgado acceso." />
       {patients.length === 0
-        ? <EmptyState title="Sin pacientes autorizados" description="Cuando un tutor comparta el perfil de su hijo, aparecerá aquí." action={<Button variant="secondary" onClick={() => go("dashboard")}>Volver al inicio</Button>} />
+        ? <EmptyState title="Sin pacientes autorizados" description="Cuando un tutor comparta el perfil de su hijo, aparecerá aquí." action={!connected && <Button variant="secondary" onClick={() => go("dashboard")}>Volver al inicio</Button>} />
         : (
           <div className="prof-patients-grid">
             {patients.map(p => (
@@ -397,14 +476,14 @@ function PatientsScreen({ patients, selectedId, go }: { patients: PatientRecord[
                 <div>
                   <h2>{p.alias}</h2>
                   <Badge>{p.ageGroup}</Badge>
-                  <p>Dentición {p.dentition}</p>
-                  <p>Tutor: {p.sharedBy}</p>
+                  {p.dentition && <p>Dentición {p.dentition}</p>}
+                  {p.sharedBy && <p>Tutor: {p.sharedBy}</p>}
                   {p.lastCaptureDate && <p>Última captura: {formatDate(p.lastCaptureDate)}</p>}
                 </div>
-                {p.pendingReviews > 0 && <span style={{display:"flex",alignItems:"center",gap:6}}><span className="prof-counter kids-badge kids-badge--warning">{p.pendingReviews}</span><small style={{fontSize:".75rem",color:"var(--kids-text-secondary)"}}>pendiente{p.pendingReviews !== 1 ? "s" : ""}</small></span>}
+                {!!p.pendingReviews && <span style={{display:"flex",alignItems:"center",gap:6}}><span className="prof-counter kids-badge kids-badge--warning">{p.pendingReviews}</span><small style={{fontSize:".75rem",color:"var(--kids-text-secondary)"}}>pendiente{p.pendingReviews !== 1 ? "s" : ""}</small></span>}
                 <div className="prof-actions">
                   <Button onClick={() => go("expediente", p.id)}>Ver expediente →</Button>
-                  <Button variant="secondary" onClick={() => go("odontograma", p.id)}>Odontograma</Button>
+                  {!connected && <Button variant="secondary" onClick={() => go("odontograma", p.id)}>Odontograma</Button>}
                 </div>
               </Card>
             ))}
