@@ -714,10 +714,12 @@ jobs:
             -f supabase/migrations/20261130072657_kids_capture_consent.sql \
             -f supabase/migrations/20261201050826_kids_complete_registration.sql \
             -f supabase/migrations/20261201050835_kids_family_registration.sql \
+            -f supabase/migrations/20261201052740_kids_ml_persistence.sql \
             -f supabase/tests/kids_security_contract.sql \
             -f supabase/tests/kids_family_profiles_rls.sql \
             -f supabase/tests/kids_professional_care_rls.sql \
-            -f supabase/tests/kids_registration_rls.sql
+            -f supabase/tests/kids_registration_rls.sql \
+            -f supabase/tests/kids_ml_persistence_rls.sql
 
   integridad-aplicacion:
     name: Integración · calidad y pruebas
