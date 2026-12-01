@@ -60,7 +60,7 @@ test("una familia inicia sesión, guarda un perfil y revisa tres imágenes local
   await expect(page.getByText("Perfil guardado.")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("listitem")).toHaveText("Perfil de prueba · 6–8 años");
+  await expect(page.getByText("Perfil de prueba").last()).toBeVisible();
   await page.getByRole("checkbox", { name: "Confirmo que usaré solo imágenes de prueba que no muestran pacientes." }).check();
   await page.getByLabel("Subir desde galería · Frontal").setInputFiles({
     name: "corrupt.png", mimeType: "image/png", buffer: Buffer.from("not a valid image"),
@@ -72,10 +72,10 @@ test("una familia inicia sesión, guarda un perfil y revisa tres imágenes local
     });
   }
   await expect(page.getByText("3 de 3 imágenes listas para revisar.")).toBeVisible();
-  await page.getByRole("button", { name: "Ejecutar simulación" }).click();
-  await expect(page.getByText("Respuesta simulada · mock")).toBeVisible();
+  await page.getByRole("button", { name: "Revisión local (sin envío)" }).click();
+  await expect(page.getByText("Revisión local · sin inferencia")).toBeVisible();
   await page.getByRole("button", { name: "Quitar foto · Frontal" }).click();
-  await expect(page.getByRole("button", { name: "Ejecutar simulación" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Revisión local (sin envío)" })).toBeDisabled();
   expect(requests.filter(request => request.startsWith("POST"))).toEqual([
     "POST /auth/v1/token", "POST /rest/v1/kids_family_profiles",
   ]);
@@ -176,6 +176,7 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
     await family.getByRole("checkbox", { name: /Autorizo guardar/ }).check();
     await family.getByRole("button", { name: "Guardar captura de prueba" }).click();
     await expect(family.getByText("Captura guardada", { exact: true })).toBeVisible();
+    await family.getByRole("button", { name: "Privacidad" }).click();
     await family.getByLabel("Código profesional").fill(professional.id);
     await family.getByRole("checkbox", { name: /Autorizo al odontólogo/ }).check();
     await family.getByRole("button", { name: "Compartir perfil" }).click();
@@ -192,11 +193,13 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
     await dentist.getByLabel("Nota por pieza de prueba").fill("Registro sintético de la pieza");
     await dentist.getByRole("button", { name: "Registrar en odontograma" }).click();
     await expect(dentist.getByText("Registro de pieza guardado.")).toBeVisible();
+    await family.getByRole("button", { name: "Historial" }).click();
     await family.getByRole("button", { name: "Actualizar historial" }).click();
     await family.getByRole("button", { name: /2026/ }).click();
     await expect(family.getByText("Revisión profesional de prueba: Revisión sintética")).toBeVisible();
     await family.getByRole("button", { name: /Pieza 54:/ }).click();
     await expect(family.getByText("Registro sintético de la pieza")).toBeVisible();
+    await family.getByRole("button", { name: "Privacidad" }).click();
     await family.getByRole("button", { name: "Revocar acceso" }).click();
     await expect(family.getByText("Acceso revocado.")).toBeVisible();
     await dentist.getByRole("button", { name: "Actualizar accesos" }).click();

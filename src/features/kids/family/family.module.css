@@ -133,7 +133,78 @@
   .sidebar { display: flex; flex-wrap: wrap; }
 }
 
+.checkLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: .9rem;
+  line-height: 1.5;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 6px;
+}
+.checkLabel input[type="checkbox"] { margin-top: 3px; flex-shrink: 0; }
+
 .captureGuide summary { width: fit-content; cursor: pointer; min-height: 44px; padding-block: 10px; }
 .captureGuide figure { max-width: 460px; margin: 0; }
 .captureGuide img { display: block; width: 100%; height: auto; border-radius: var(--kids-radius-md); }
 .captureGuide figcaption { margin-top: 8px; color: var(--kids-text-secondary); font-size: .875rem; }
+
+/* Indicador de pasos de registro */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  color: var(--kids-text-secondary);
+  white-space: nowrap;
+}
+
+.stepActive {
+  font-weight: 700;
+  color: var(--kids-text-primary);
+}
+
+.stepDone {
+  color: var(--kids-action-default, #0ea5a5);
+}
+
+.stepBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: .72rem;
+  font-weight: 700;
+  background: var(--kids-bg-canvas, #f0f7f8);
+  color: var(--kids-text-secondary);
+  flex-shrink: 0;
+}
+
+.stepActive .stepBadge {
+  background: var(--kids-action-default, #0ea5a5);
+  color: #fff;
+}
+
+.stepDone .stepBadge {
+  background: var(--kids-action-default, #0ea5a5);
+  color: #fff;
+}
+
+.stepArrow {
+  color: var(--kids-text-secondary);
+  font-size: .72rem;
+  padding-inline: 4px;
+}
