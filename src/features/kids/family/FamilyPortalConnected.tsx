@@ -118,6 +118,7 @@ export default function FamilyPortalConnected({ client, user, onSignOut }: {
         }));
 
         const teeth = teethData.map(item => ({
+          profileId: item.profile_id,
           tooth: String(item.tooth),
           date: item.created_at.slice(0, 10),
           status: item.status,

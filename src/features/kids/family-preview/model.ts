@@ -36,7 +36,7 @@ export type CaptureView = "front" | "right" | "left";
 export type UiStatus = "idle" | "loading" | "error" | "empty" | "success";
 export type FamilyProfileView = { id: string; alias: string; ageGroup: string; birthDate?: string; notes?: string };
 export type CaptureViewModel = { id: string; profileId: string; date: string; status: "pending" | "reviewed"; views: readonly CaptureView[]; reviewNote?: string };
-export type ToothEntryView = { tooth: string; date: string; status: string; note: string; author: string };
+export type ToothEntryView = { profileId: string; tooth: string; date: string; status: string; note: string; author: string };
 export type ProfessionalAccessView = { id: string; name: string; specialty: string; active: boolean };
 export type FamilySnapshot = {
   guardian: string;
@@ -126,7 +126,7 @@ export const demoFamily: FamilySnapshot = {
     { id: "demo-mateo", alias: "Mateo", ageGroup: "9–12 años", birthDate: "2017-08-09" },
   ],
   captures: [{ id: "demo-captura-1", profileId: "demo-sofia", date: "2026-11-18", status: "pending", views: ["front", "right", "left"] }],
-  teeth: [{ tooth: "54", date: "2026-09-20", status: "Registro familiar de demostración", note: "Ejemplo de nota sintética. Sin evaluación clínica.", author: "Tutor de demostración" }],
+  teeth: [{ profileId: "demo-sofia", tooth: "54", date: "2026-09-20", status: "Registro familiar de demostración", note: "Ejemplo de nota sintética. Sin evaluación clínica.", author: "Tutor de demostración" }],
   access: [{ id: "demo-profesional", name: "Dra. Lucía Rojas", specialty: "Odontopediatría · ejemplo ficticio", active: true }],
   appointments: [
     { id: "apt-f-001", profileId: "demo-sofia", profileAlias: "Sofía", professionalId: "demo-profesional", professionalName: "Dra. Lucía Rojas", type: "first_visit", requestedDate: "2026-12-05", requestedTime: "10:00", status: "confirmed", modality: "presencial" },

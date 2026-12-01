@@ -38,13 +38,40 @@ function buildTooth(fdi: string, upper: boolean) {
   return crown;
 }
 
-export default function DentalViewer() {
+type DentalViewerProps = {
+  dentition?: Dentition;
+  selectedTooth?: string;
+  onDentitionChange?: (value: Dentition) => void;
+  onToothChange?: (value: string) => void;
+};
+
+export default function DentalViewer(props: DentalViewerProps = {}) {
   const stage = useRef<HTMLDivElement>(null);
+  const archesRef = useRef<{
+    upper: THREE.Group;
+    lower: THREE.Group;
+    gums: THREE.Mesh[];
+    render: () => void;
+  } | null>(null);
+  const [archView, setArchView] = useState<"both" | "upper" | "lower">("both");
+  const [showGums, setShowGums] = useState(true);
+  const [opening, setOpening] = useState(65);
   const controlsRef = useRef<OrbitControls | null>(null);
   const highlightRef = useRef<(fdi: string | null) => void>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const [dentition, setDentition] = useState<Dentition>("Temporal");
-  const [selected, setSelected] = useState<string | null>("54");
+  const [localDentition, setDentition] = useState<Dentition>("Mixta");
+  const dentition = props.dentition ?? localDentition;
+  const [localSelected, setLocalSelected] = useState<string | null>("16");
+  const selected = props.selectedTooth ?? localSelected;
+  const onToothChange = props.onToothChange;
+  const selectionHandler = useRef(onToothChange);
+  useEffect(() => {
+    selectionHandler.current = onToothChange;
+  }, [onToothChange]);
+  const setSelected = (value: string) => {
+    setLocalSelected(value);
+    selectionHandler.current?.(value);
+  };
   const [available, setAvailable] = useState<boolean | null>(null);
 
   useEffect(() => setAvailable(canRenderWebGL()), []);
@@ -79,24 +106,30 @@ export default function DentalViewer() {
     const model = new THREE.Group();
     scene.add(model);
     const pickable: THREE.Mesh[] = [];
+    const upperGroup = new THREE.Group();
+    const lowerGroup = new THREE.Group();
+    const gums: THREE.Mesh[] = [];
+    model.add(upperGroup, lowerGroup);
     const pink = new THREE.MeshStandardMaterial({ color: "#e6a6a7", roughness: 0.7 });
     for (const [arch, upper] of [[DENTITIONS[dentition].upper, true], [DENTITIONS[dentition].lower, false]] as const) {
+      const group = upper ? upperGroup : lowerGroup;
       const count = arch.length;
       const points: THREE.Vector3[] = [];
       arch.forEach((fdi, i) => {
         const angle = Math.PI * (i / (count - 1));
         const x = Math.cos(angle) * 3.5;
-        const z = -Math.sin(angle) * 1.0;
-        const y = upper ? 0.9 : -0.9;
+        const z = Math.sin(angle) * 2.6;
+        const y = 0;
         points.push(new THREE.Vector3(x, y, z));
         const tooth = buildTooth(fdi, upper);
         tooth.position.set(x, upper ? y - 0.12 : y + 0.12, z + 0.08);
         tooth.rotation.y = -Math.cos(angle) * 0.36;
-        model.add(tooth);
+        group.add(tooth);
         pickable.push(tooth);
       });
       const gum = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, 0.27, 12, false), pink);
-      model.add(gum);
+      group.add(gum);
+      gums.push(gum);
     }
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -107,12 +140,22 @@ export default function DentalViewer() {
       const bounds = renderer.domElement.getBoundingClientRect();
       pointer.set(((event.clientX - bounds.left) / bounds.width) * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
-      const hit = raycaster.intersectObjects(pickable, false)[0];
-      if (hit?.object.userData.fdi) setSelected(hit.object.userData.fdi as string);
+      const hit = raycaster.intersectObjects(pickable.filter(tooth => tooth.parent?.visible), false)[0];
+      if (hit?.object.userData.fdi) {
+        const fdi = hit.object.userData.fdi as string;
+        setLocalSelected(fdi);
+        selectionHandler.current?.(fdi);
+      }
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
     const render = () => renderer.render(scene, camera);
+    archesRef.current = {
+      upper: upperGroup,
+      lower: lowerGroup,
+      gums,
+      render,
+    };
     highlightRef.current = fdi => {
       for (const tooth of pickable) {
         const active = tooth.userData.fdi === fdi;
@@ -140,6 +183,7 @@ export default function DentalViewer() {
       controls.removeEventListener("change", render);
       controls.dispose();
       highlightRef.current = null;
+      archesRef.current = null;
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       model.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); if (object.material !== pink) (object.material as THREE.Material).dispose(); } });
@@ -150,8 +194,32 @@ export default function DentalViewer() {
 
   useEffect(() => highlightRef.current?.(selected), [available, dentition, selected]);
 
+  useEffect(() => {
+    const arches = archesRef.current;
+    if (!arches) return;
+    const gap = 0.8 + opening * 0.018;
+    arches.upper.position.y = gap;
+    arches.lower.position.y = -gap;
+    arches.upper.visible = archView !== "lower";
+    arches.lower.visible = archView !== "upper";
+    arches.gums.forEach(gum => { gum.visible = showGums; });
+    arches.render();
+  }, [available, dentition, archView, showGums, opening]);
+
+  const setCameraView = (view: "front" | "upper" | "lower") => {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls) return;
+    controls.target.set(0, 0, 1);
+    if (view === "front") camera.position.set(0, 0.5, 13);
+    if (view === "upper") camera.position.set(0, -10, 1.1);
+    if (view === "lower") camera.position.set(0, 10, 1.1);
+    controls.update();
+  };
+
   const changeDentition = (value: Dentition) => {
     setDentition(value);
+    props.onDentitionChange?.(value);
     setSelected(value === "Temporal" ? "54" : value === "Mixta" ? "16" : "36");
   };
   const zoom = (factor: number) => {
@@ -164,6 +232,18 @@ export default function DentalViewer() {
     <div className="kids-dental-top"><span className="kids-dental-notice">Modelo ilustrativo · simulación educativa</span><div className="kids-dental-options" role="group" aria-label="Dentición">{options.map(value => <button key={value} type="button" aria-pressed={dentition === value} onClick={() => changeDentition(value)}>{value}</button>)}</div></div>
     {available === false ? <div className="kids-dental-fallback" role="status"><Image src="/kids/modelo-dental.webp" width={800} height={324} alt="Ilustración frontal de una dentición infantil" sizes="(max-width: 720px) 90vw, 500px" /><strong>Vista 3D no disponible en este dispositivo</strong><p>Explora las piezas por numeración FDI con los botones de abajo.</p></div> : <div className="kids-dental-canvas" ref={stage} />}
     <div className="kids-dental-bottom"><div className="kids-dental-controls"><button type="button" onClick={() => { if (cameraRef.current) { cameraRef.current.position.set(0, 7.5, 8); controlsRef.current?.update(); } }}>Rotar</button><button type="button" onClick={() => zoom(0.8)}>Acercar</button><button type="button" onClick={() => zoom(1.25)}>Alejar</button><button type="button" onClick={reset}>Restablecer</button></div><span>{DENTITIONS[dentition].description}</span></div>
+    <div className="kids-dental-anatomy">
+      <div role="group" aria-label="Arcadas">
+        <button type="button" aria-pressed={archView === "both"} onClick={() => { setArchView("both"); setCameraView("front"); }}>Ambas</button>
+        <button type="button" aria-pressed={archView === "upper"} onClick={() => { setArchView("upper"); setCameraView("upper"); }}>Superior</button>
+        <button type="button" aria-pressed={archView === "lower"} onClick={() => { setArchView("lower"); setCameraView("lower"); }}>Inferior</button>
+        <button type="button" aria-pressed={!showGums} onClick={() => setShowGums(value => !value)}>{showGums ? "Solo dientes" : "Mostrar enc\u00edas"}</button>
+      </div>
+      <label>
+        Apertura de arcadas
+        <input type="range" min={0} max={100} value={opening} onChange={event => setOpening(Number(event.target.value))} />
+      </label>
+    </div>
     <div className="kids-dental-detail"><label htmlFor="kids-tooth-select">Pieza FDI</label><select id="kids-tooth-select" value={selected ?? ""} onChange={event => setSelected(event.target.value)}>{[...DENTITIONS[dentition].upper, ...DENTITIONS[dentition].lower].map(fdi => <option key={fdi} value={fdi}>{fdi}</option>)}</select><span aria-live="polite">{selected ? `Pieza ${selected}: ${toothName(selected)}` : "Selecciona una pieza"}</span></div>
   </section>;
 }

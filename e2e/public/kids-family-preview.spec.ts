@@ -21,6 +21,12 @@ test("panel familiar navega entre perfiles, historial, odontograma y permisos si
   await expect(page.getByRole("heading", { name: "Pieza 54" })).toBeVisible();
   await page.getByRole("button", { name: "3D ilustrativo" }).click();
   await expect(page.getByRole("region", { name: "Visor dental 3D ilustrativo" })).toBeVisible();
+  await expect(page.getByLabel("Pieza FDI")).toHaveValue("54");
+  await page.getByLabel("Pieza FDI").selectOption("55");
+  await expect(page.getByRole("heading", { name: "Pieza 55", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Superior", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Superior", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Solo dientes", exact: true }).click();
   await page.getByRole("navigation", { name: "Familia" }).getByRole("button", { name: /Privacidad/ }).click();
   await expect(page.getByRole("heading", { name: /Acceso a la información/ })).toBeVisible();
   expect(external).toEqual([]);

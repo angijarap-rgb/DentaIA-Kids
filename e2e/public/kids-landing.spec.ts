@@ -30,6 +30,8 @@ test("menú móvil y secciones", async ({ page }) => {
 test("visor 3D, denticiones y selección de piezas FDI", async ({ page }) => {
   await page.goto("/");
   const viewer = page.getByRole("region", { name: "Visor dental 3D ilustrativo" });
+  await expect(viewer.getByRole("button", { name: "Mixta" })).toHaveAttribute("aria-pressed", "true");
+  await viewer.getByRole("button", { name: "Temporal" }).click();
   await expect(viewer.getByRole("button", { name: "Temporal" })).toHaveAttribute("aria-pressed", "true");
   await viewer.getByRole("button", { name: "Mixta" }).click();
   await expect(viewer.getByRole("button", { name: "Mixta" })).toHaveAttribute("aria-pressed", "true");
