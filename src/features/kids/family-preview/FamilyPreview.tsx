@@ -56,7 +56,7 @@ export default function FamilyPreview({ connected }: { connected?: ConnectedFami
   const initialSnapshot = connected?.snapshot ?? demoFamily;
   const [view, setView] = useState<FamilyView>(() => {
     if (connected) {
-      return connected.snapshot.profiles.length === 0 ? "onboarding" : "captura";
+      return connected.snapshot.profiles.length === 0 ? "onboarding" : "panel";
     }
     return "panel";
   });

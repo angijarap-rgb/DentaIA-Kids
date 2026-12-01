@@ -105,7 +105,7 @@ test("una familia inicia sesión, guarda un perfil y revisa tres imágenes local
   await page.getByLabel("Rango de edad").selectOption("6–8 años");
   await page.getByLabel("Parentesco").selectOption("madre");
   await page.getByRole("button", { name: "Agregar perfil" }).click();
-  await expect(page.getByRole("checkbox", { name: /Confirmo que usaré solo imágenes de prueba/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inicio", exact: true })).toHaveAttribute("aria-current", "page");
 
   await page.reload();
   await expect(page.getByText("Perfil de prueba").last()).toBeVisible();
@@ -219,6 +219,8 @@ test("familia comparte una captura sintética, odontología la revisa y la famil
   try {
     const family = familyPortal.page;
     const dentist = dentistPortal.page;
+    await expect(family.getByRole("button", { name: "Inicio", exact: true })).toHaveAttribute("aria-current", "page");
+    await family.getByRole("button", { name: "Evaluaciones", exact: true }).click();
     await expect(dentist.getByText("Sin pacientes autorizados")).toBeVisible();
     await family.getByRole("checkbox", { name: /Confirmo que usaré/ }).check();
     for (const label of ["Frontal", "Lateral derecha", "Lateral izquierda"]) {
